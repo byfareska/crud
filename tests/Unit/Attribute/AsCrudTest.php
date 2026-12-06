@@ -193,7 +193,7 @@ final class AsCrudTest extends TestCase
 
     public function testTheReservedNamesAreThoseOfTheBundlesTexts(): void
     {
-        $texts = Yaml::parseFile(dirname(__DIR__, 3) . '/translations/messages+intl-icu.en.yaml');
+        $texts = Yaml::parseFile(dirname(__DIR__, 3) . '/translations/byfareska_crud+intl-icu.en.yaml');
         self::assertIsArray($texts);
         $crud = $texts['crud'] ?? [];
         self::assertIsArray($crud);

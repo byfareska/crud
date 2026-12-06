@@ -1,0 +1,5 @@
+# A module overriding texts of the bundle: the application overrides "jump" again.
+ui:
+    pagination:
+        previous_tip: 'Poprzednia strona (PageUp)'
+        jump: 'Skocz do strony'

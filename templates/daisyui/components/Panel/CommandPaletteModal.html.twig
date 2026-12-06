@@ -7,7 +7,7 @@
     class: 'modal modal-top pt-[10vh]',
     id: 'command-palette',
     closedby: 'any',
-    'aria-label': 'panel.palette.label'|trans,
+    'aria-label': 'panel.palette.label'|trans({}, 'byfareska_crud'),
     'data-controller': 'command-palette',
     'data-action': 'overlay:show->command-palette#reset overlay:shown->command-palette#focus',
 }) }}>

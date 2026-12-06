@@ -8,7 +8,7 @@
     class: 'modal fade',
     id: 'command-palette',
     tabindex: '-1',
-    'aria-label': 'panel.palette.label'|trans,
+    'aria-label': 'panel.palette.label'|trans({}, 'byfareska_crud'),
     'aria-hidden': 'true',
     'data-controller': 'command-palette',
     'data-action': 'overlay:show->command-palette#reset overlay:shown->command-palette#focus',

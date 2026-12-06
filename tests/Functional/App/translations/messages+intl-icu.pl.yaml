@@ -3,6 +3,9 @@ crud:
         title: Klienci
         field:
             name: { name: Nazwa }
+    contract:
+        toast:
+            deleted: 'Umowa {id} usunięta'
 panel:
     section:
         billing: Rozliczenia

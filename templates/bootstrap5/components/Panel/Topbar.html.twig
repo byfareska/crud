@@ -16,15 +16,15 @@
     {% if palette %}
         {# Looks like the search field of the bar; opens the command palette. #}
         <div class="d-none d-md-flex flex-grow-1 px-3">
-            <button class="btn btn-sm w-100 d-flex align-items-center gap-2 border border-secondary-subtle text-body-secondary text-start" type="button" data-bs-toggle="modal" data-bs-target="#command-palette" aria-label="{{ 'panel.topbar.open_palette'|trans }}">
+            <button class="btn btn-sm w-100 d-flex align-items-center gap-2 border border-secondary-subtle text-body-secondary text-start" type="button" data-bs-toggle="modal" data-bs-target="#command-palette" aria-label="{{ 'panel.topbar.open_palette'|trans({}, 'byfareska_crud') }}">
                 {{ crud_icon('search') }}
-                <span class="flex-grow-1 text-truncate">{{ 'panel.topbar.search'|trans }}</span>
+                <span class="flex-grow-1 text-truncate">{{ 'panel.topbar.search'|trans({}, 'byfareska_crud') }}</span>
             </button>
         </div>
     {% endif %}
     <div class="navbar-nav flex-row align-items-center gap-1 px-2 ms-auto">
         {% if palette %}
-            <button class="btn btn-link nav-link px-2 py-2 d-md-none" type="button" data-bs-toggle="modal" data-bs-target="#command-palette" aria-label="{{ 'panel.topbar.open_palette'|trans }}">{{ crud_icon('search') }}</button>
+            <button class="btn btn-link nav-link px-2 py-2 d-md-none" type="button" data-bs-toggle="modal" data-bs-target="#command-palette" aria-label="{{ 'panel.topbar.open_palette'|trans({}, 'byfareska_crud') }}">{{ crud_icon('search') }}</button>
         {% endif %}
         {% block actions %}{% endblock %}
         <twig:Panel:PanelSwitch :panels="this.panels" />
@@ -38,7 +38,7 @@
             <twig:block name="items">{{ userMenuItems }}</twig:block>
         </twig:Panel:UserMenu>
         {% if sidebar %}
-            <button class="btn btn-link nav-link px-2 py-2 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#side-nav" aria-controls="side-nav" aria-label="{{ 'panel.topbar.open_menu'|trans }}">{{ crud_icon('list', 'fs-5') }}</button>
+            <button class="btn btn-link nav-link px-2 py-2 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#side-nav" aria-controls="side-nav" aria-label="{{ 'panel.topbar.open_menu'|trans({}, 'byfareska_crud') }}">{{ crud_icon('list', 'fs-5') }}</button>
         {% endif %}
     </div>
 </header>

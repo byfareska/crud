@@ -100,6 +100,7 @@ final class SpanTest extends TestCase
             ['strict_variables' => true],
         );
         $twig->addFilter(new TwigFilter('trans', static fn (mixed $value): mixed => $value));
+        $twig->addFilter(new TwigFilter('crud_trans', static fn (mixed $value): mixed => $value));
         foreach (['crud_layout', 'crud_layout_part', 'crud_value', 'form_row', 'component', 'crud_icon'] as $function) {
             $twig->addFunction(new TwigFunction($function, static fn (): string => ''));
         }

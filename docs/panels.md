@@ -113,7 +113,7 @@ the same with `crud_form_target(url)`:
 {% set logout = crud_form_target(panel_account().logoutUrl) %}
 <form method="post" action="{{ logout.action }}">
     {% for field in logout.fields %}<input type="hidden" name="{{ field.name }}" value="{{ field.value }}">{% endfor %}
-    <button type="submit">{{ 'panel.user_menu.logout'|trans }}</button>
+    <button type="submit">{{ 'panel.user_menu.logout'|trans({}, 'byfareska_crud') }}</button>
 </form>
 ```
 
@@ -162,6 +162,9 @@ A layout of your own extends `@CrudTheme/panel/base.html.twig`. It must include 
 (`app.flashes('toast')`).
 
 Templates that use the `Ui:*` components (`Ui:Widget`, `Ui:PageHead`…) look right in every theme.
+
+A text of the bundle in a template of yours names its domain, `{{ 'ui.action.save'|trans({}, 'byfareska_crud') }}`; a
+label that may be the bundle's or yours is `|crud_trans` (see [texts.md](texts.md#keys-either-may-give)).
 
 ## Icons
 

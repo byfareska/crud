@@ -21,13 +21,13 @@
     {% block form_actions %}
     {# The other buttons of AsCrud "afterSave": they save, then lead elsewhere (AfterSave). #}
     {% for then in this.saveChoices %}
-        <button class="btn btn-sm btn-primary btn-outline" type="button" data-action="live#action:prevent" data-live-action-param="files|save" data-live-then-param="{{ then.value }}" data-loading="addAttribute(disabled)">{{ ('ui.action.save_' ~ then.value)|trans }}</button>
+        <button class="btn btn-sm btn-primary btn-outline" type="button" data-action="live#action:prevent" data-live-action-param="files|save" data-live-then-param="{{ then.value }}" data-loading="addAttribute(disabled)">{{ ('ui.action.save_' ~ then.value)|trans({}, 'byfareska_crud') }}</button>
     {% endfor %}
     {# The buttons of the application's own (CrudSaveButton): they save, then lead where they say. #}
     {% for button in this.saveButtons %}
-        <button class="btn btn-sm btn-primary btn-outline" type="button" data-action="live#action:prevent" data-live-action-param="files|save" data-live-then-param="{{ button.name }}" data-loading="addAttribute(disabled)">{{ button.label|trans }}</button>
+        <button class="btn btn-sm btn-primary btn-outline" type="button" data-action="live#action:prevent" data-live-action-param="files|save" data-live-then-param="{{ button.name }}" data-loading="addAttribute(disabled)">{{ button.label|crud_trans }}</button>
     {% endfor %}
-    <button class="btn btn-sm btn-primary" type="submit" form="{{ form_id }}" data-loading="addAttribute(disabled)">{{ crud_icon('check-lg') }} {{ 'ui.action.save'|trans }}</button>
+    <button class="btn btn-sm btn-primary" type="submit" form="{{ form_id }}" data-loading="addAttribute(disabled)">{{ crud_icon('check-lg') }} {{ 'ui.action.save'|trans({}, 'byfareska_crud') }}</button>
     {% endblock %}
 {% endset %}
 <div {{ attributes.defaults({'data-controller': 'focus-first show-if'}) }}>
@@ -38,7 +38,7 @@
         <twig:block name="actions">
             {# One's own record (AsCrud::$own) has no list: the way out is its details, below. #}
             {% if not (crud.own and crud.can(operation.Read)) %}
-                <a class="btn btn-sm" href="{{ crud_return_url(crud, id) }}">{{ crud_icon('arrow-left') }} {{ crud.own ? 'ui.action.cancel'|trans : 'crud.action.list'|trans }}</a>
+                <a class="btn btn-sm" href="{{ crud_return_url(crud, id) }}">{{ crud_icon('arrow-left') }} {{ crud.own ? 'ui.action.cancel'|trans({}, 'byfareska_crud') : 'crud.action.list'|trans({}, 'byfareska_crud') }}</a>
             {% endif %}
             {# What can be done with the record - see RecordAction: its details, deleting it... #}
             {% for action in actions %}

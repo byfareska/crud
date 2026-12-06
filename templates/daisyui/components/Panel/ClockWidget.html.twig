@@ -4,7 +4,7 @@
 {% set analog = this.analog %}
 {% set numerals = this.numerals %}
 <div {{ attributes.defaults({class: 'h-full'}) }}>
-    <twig:Ui:Widget :title="'panel.widget.clock.title'|trans" icon="clock" accent="#f97316" :tone="this.tone">
+    <twig:Ui:Widget :title="'panel.widget.clock.title'|trans({}, 'byfareska_crud')" icon="clock" accent="#f97316" :tone="this.tone">
         <div class="flex min-h-0 flex-1 items-center justify-around gap-3" data-controller="clock" data-clock-locale-value="{{ app.locale }}">
             {% for zone in zones %}
                 <div class="grid h-full min-w-0 grid-rows-[minmax(0,1fr)_auto] items-center justify-items-center gap-1" data-clock-target="face" data-zone="{{ zone.zone }}">

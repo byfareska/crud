@@ -8,7 +8,7 @@
 #}
 {% extends '@CrudTheme/panel/base.html.twig' %}
 
-{% block title %}{{ 'panel.login.title'|trans }} · {{ panel_brand() }}{% endblock %}
+{% block title %}{{ 'panel.login.title'|trans({}, 'byfareska_crud') }} · {{ panel_brand() }}{% endblock %}
 
 {% set input = 'input w-full' %}
 {% set label = 'label mb-1 text-sm font-medium text-base-content' %}
@@ -19,21 +19,21 @@
             <div class="flex items-center gap-2 text-lg font-semibold">
                 <span class="inline-flex size-7 items-center justify-center rounded-field bg-primary text-sm text-primary-content">{{ panel_brand()|first|upper }}</span> {{ panel_brand() }}
             </div>
-            <h1 class="text-xl font-semibold">{{ 'panel.login.title'|trans }}</h1>
+            <h1 class="text-xl font-semibold">{{ 'panel.login.title'|trans({}, 'byfareska_crud') }}</h1>
             {% if error %}
                 <div class="alert alert-error alert-soft text-sm" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
             {% endif %}
             <div>
-                <label class="{{ label }}" for="login-username">{{ 'panel.login.username'|trans }}</label>
+                <label class="{{ label }}" for="login-username">{{ 'panel.login.username'|trans({}, 'byfareska_crud') }}</label>
                 <input class="{{ input }}" id="login-username" name="_username" value="{{ last_username }}" autocomplete="username" required autofocus>
             </div>
             <div>
-                <label class="{{ label }}" for="login-password">{{ 'panel.login.password'|trans }}</label>
+                <label class="{{ label }}" for="login-password">{{ 'panel.login.password'|trans({}, 'byfareska_crud') }}</label>
                 <input class="{{ input }}" id="login-password" name="_password" type="password" autocomplete="current-password" required>
             </div>
             {% block fields %}{% endblock %}
             <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
-            <button class="btn btn-primary" type="submit">{{ 'panel.login.submit'|trans }}</button>
+            <button class="btn btn-primary" type="submit">{{ 'panel.login.submit'|trans({}, 'byfareska_crud') }}</button>
             {% if hint ?? false %}<p class="text-sm text-base-content/60">{{ hint }}</p>{% endif %}
             {% block footer %}{% endblock %}
         </form>

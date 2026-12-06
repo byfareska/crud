@@ -18,8 +18,8 @@
     {% endblock %}
     {% block sidebar_sections %}
     {% for title, links in this.sections %}
-        <nav class="mb-4" aria-label="{{ title|trans }}" data-panel-nav>
-            <div class="mb-1 px-2 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">{{ title|trans }}</div>
+        <nav class="mb-4" aria-label="{{ title|crud_trans }}" data-panel-nav>
+            <div class="mb-1 px-2 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">{{ title|crud_trans }}</div>
             <ul class="flex flex-col gap-0.5">
                 {% for link in links %}
                     <li>
@@ -37,13 +37,13 @@
 {% endset %}
 <aside {{ attributes.defaults({
     class: 'sticky top-0 hidden h-screen w-64 shrink-0 overflow-y-auto border-e border-gray-200 bg-white p-4 lg:block dark:border-white/10 dark:bg-gray-900',
-    'aria-label': 'panel.nav.main_menu'|trans,
+    'aria-label': 'panel.nav.main_menu'|trans({}, 'byfareska_crud'),
 }) }}>
     {{ nav }}
 </aside>
-<dialog id="side-nav" closedby="any" aria-label="{{ 'panel.nav.main_menu'|trans }}" data-controller="overlay"
+<dialog id="side-nav" closedby="any" aria-label="{{ 'panel.nav.main_menu'|trans({}, 'byfareska_crud') }}" data-controller="overlay"
         class="fixed inset-y-0 start-0 end-auto m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-white p-4 text-gray-900 shadow-xl backdrop:bg-gray-950/50 lg:hidden dark:bg-gray-900 dark:text-gray-100">
-    <button type="button" class="absolute top-3 end-3 rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/10" commandfor="side-nav" command="close" aria-label="{{ 'panel.nav.close_menu'|trans }}">{{ crud_icon('x-lg') }}</button>
+    <button type="button" class="absolute top-3 end-3 rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/10" commandfor="side-nav" command="close" aria-label="{{ 'panel.nav.close_menu'|trans({}, 'byfareska_crud') }}">{{ crud_icon('x-lg') }}</button>
     {{ nav }}
 </dialog>
 
@@ -52,7 +52,7 @@
     {{ component('Panel:NavLink', {
         href: link.url ?? path(link.route, link.parameters),
         icon: link.icon,
-        label: link.translate ? link.label|trans(link.labelParameters) : link.label,
+        label: link.translate ? link.label|crud_trans(link.labelParameters) : link.label,
         badge: link.badge,
         badgeVariant: link.badgeVariant,
         active: link.active,

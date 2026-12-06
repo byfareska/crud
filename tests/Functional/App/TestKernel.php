@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Byfareska\Crud\Tests\Functional\App;
 
 use Byfareska\Crud\CrudBundle;
+use Byfareska\Crud\Tests\Functional\Module\ModuleBundle;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
@@ -18,8 +19,9 @@ use Symfony\UX\TwigComponent\TwigComponentBundle;
 
 /**
  * An application of the bundle, as one is set up: FrameworkBundle with its translator and translation files of its
- * own, Doctrine ORM (SQLite in memory), the panels "panel" and "partner" (/{shop}/partner) and LiveComponent's
- * endpoint (/_components) imported, services of its own autoconfigured.
+ * own (and of a module of its own, a bundle registered before CrudBundle), Doctrine ORM (SQLite in memory), the panels
+ * "panel" and "partner" (/{shop}/partner) and LiveComponent's endpoint (/_components) imported, services of its own
+ * autoconfigured.
  */
 final class TestKernel extends Kernel
 {
@@ -38,6 +40,8 @@ final class TestKernel extends Kernel
         yield new StimulusBundle();
         yield new TwigComponentBundle();
         yield new LiveComponentBundle();
+        // A module of the application, before CrudBundle: its translations override the bundle's all the same.
+        yield new ModuleBundle();
         yield new CrudBundle();
     }
 

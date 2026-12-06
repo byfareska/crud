@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Byfareska\Crud\Dashboard;
 
+use Byfareska\Crud\Translation\CrudText;
 use DateTimeZone;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -31,6 +32,8 @@ final readonly class TimezoneChoices implements WidgetChoices
             $parts = explode('/', $zone, 2);
             $continent = $this->translator->trans(
                 'ui.timezone.region.' . (isset($parts[1]) ? strtolower($parts[0]) : 'other'),
+                [],
+                CrudText::DOMAIN,
             );
             $groups[$continent][$zone] = str_replace(['/', '_'], [' / ', ' '], $parts[1] ?? $parts[0]);
         }

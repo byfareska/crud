@@ -5,40 +5,40 @@
 {% set categories = this.categories %}
 <twig:Ui:Modal id="widget-gallery" size="xl">
     <div class="flex items-center justify-between border-b border-base-300 px-5 py-3">
-        <h2 class="text-lg font-semibold">{{ 'panel.dashboard.gallery.title'|trans }}</h2>
-        <button type="button" class="btn btn-ghost btn-sm btn-square" commandfor="widget-gallery" command="close" aria-label="{{ 'ui.action.close'|trans }}">{{ crud_icon('x-lg') }}</button>
+        <h2 class="text-lg font-semibold">{{ 'panel.dashboard.gallery.title'|trans({}, 'byfareska_crud') }}</h2>
+        <button type="button" class="btn btn-ghost btn-sm btn-square" commandfor="widget-gallery" command="close" aria-label="{{ 'ui.action.close'|trans({}, 'byfareska_crud') }}">{{ crud_icon('x-lg') }}</button>
     </div>
     <div class="max-h-[70vh] overflow-y-auto p-5">
         <input class="input mb-4 w-full" type="search" autocomplete="off"
-               placeholder="{{ 'panel.dashboard.gallery.search'|trans }}" aria-label="{{ 'panel.dashboard.gallery.search'|trans }}"
+               placeholder="{{ 'panel.dashboard.gallery.search'|trans({}, 'byfareska_crud') }}" aria-label="{{ 'panel.dashboard.gallery.search'|trans({}, 'byfareska_crud') }}"
                data-overlay-target="autofocus" data-dashboard-grid-target="search" data-action="input->dashboard-grid#filter">
         {% for category, widgets in categories %}
             <section class="mb-5" data-dashboard-grid-target="galleryCategory">
-                <h3 class="mb-2 text-xs font-semibold tracking-wide text-base-content/60 uppercase">{{ category|trans }}</h3>
+                <h3 class="mb-2 text-xs font-semibold tracking-wide text-base-content/60 uppercase">{{ category|crud_trans }}</h3>
                 <div class="grid gap-3 md:grid-cols-2">
                     {% for view in widgets %}
                         {% set widget = view.widget %}
-                        {% set title = widget.title|trans %}
-                        {% set description = widget.description|trans %}
+                        {% set title = widget.title|crud_trans %}
+                        {% set description = widget.description|crud_trans %}
                         <div class="card card-border flex flex-col gap-2 bg-base-100 p-4" data-dashboard-grid-target="galleryItem" data-widget="{{ widget.key }}"
-                             data-search="{{ (title ~ ' ' ~ description ~ ' ' ~ category|trans)|lower }}">
+                             data-search="{{ (title ~ ' ' ~ description ~ ' ' ~ category|crud_trans)|lower }}">
                             <div class="flex items-center gap-2">
                                 {{ crud_icon(widget.icon, '', {style: 'color: ' ~ (widget.accent)}) }}
                                 <span class="flex-1 font-semibold">{{ title }}</span>
-                                {% if view.placed > 0 %}<span class="badge badge-sm badge-ghost">{{ 'panel.dashboard.gallery.placed'|trans({count: view.placed}) }}</span>{% endif %}
+                                {% if view.placed > 0 %}<span class="badge badge-sm badge-ghost">{{ 'panel.dashboard.gallery.placed'|trans({count: view.placed}, 'byfareska_crud') }}</span>{% endif %}
                             </div>
                             <p class="flex-1 text-sm text-base-content/60">{{ description }}</p>
                             <div class="flex items-center gap-2">
-                                <div class="join" role="radiogroup" aria-label="{{ 'panel.dashboard.gallery.size'|trans }}">
+                                <div class="join" role="radiogroup" aria-label="{{ 'panel.dashboard.gallery.size'|trans({}, 'byfareska_crud') }}">
                                     {% for name, size in view.sizes %}
-                                        <label class="join-item btn btn-xs has-checked:btn-primary" title="{{ 'panel.dashboard.gallery.size_tip'|trans({w: size.w, h: size.h}) }}">
+                                        <label class="join-item btn btn-xs has-checked:btn-primary" title="{{ 'panel.dashboard.gallery.size_tip'|trans({w: size.w, h: size.h}, 'byfareska_crud') }}">
                                             <input class="sr-only" type="radio" name="size-{{ widget.key }}" value="{{ name }}" data-w="{{ size.w }}" data-h="{{ size.h }}" {{ name == view.size ? 'checked' }}>
-                                            {{ ('panel.dashboard.gallery.sizes.' ~ name)|trans }}
+                                            {{ ('panel.dashboard.gallery.sizes.' ~ name)|trans({}, 'byfareska_crud') }}
                                         </label>
                                     {% endfor %}
                                 </div>
                                 <button class="btn btn-sm btn-success ms-auto" type="button" data-action="dashboard-grid#add" data-widget="{{ widget.key }}">
-                                    {{ crud_icon('plus-lg') }} {{ 'panel.dashboard.gallery.add'|trans }}
+                                    {{ crud_icon('plus-lg') }} {{ 'panel.dashboard.gallery.add'|trans({}, 'byfareska_crud') }}
                                 </button>
                             </div>
                         </div>
@@ -46,7 +46,7 @@
                 </div>
             </section>
         {% else %}
-            <p class="text-sm text-base-content/60">{{ 'panel.dashboard.gallery.empty'|trans }}</p>
+            <p class="text-sm text-base-content/60">{{ 'panel.dashboard.gallery.empty'|trans({}, 'byfareska_crud') }}</p>
         {% endfor %}
     </div>
 </twig:Ui:Modal>

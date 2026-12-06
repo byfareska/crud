@@ -24,13 +24,13 @@
     'data-action': 'click->scroll-to#scroll live-set:set->scroll-to#scroll',
 }) }}>
     <li class="contents">
-        <button type="button" class="{{ link }} rounded-s-lg" title="{{ 'ui.pagination.previous_tip'|trans }}" aria-label="{{ 'ui.pagination.previous'|trans }}" data-action="live#update" data-model="{{ model }}" data-value="{{ page - 1 }}"{{ page <= 1 ? ' disabled' }}>{{ crud_icon('chevron-left') }}</button>
+        <button type="button" class="{{ link }} rounded-s-lg" title="{{ 'ui.pagination.previous_tip'|trans({}, 'byfareska_crud') }}" aria-label="{{ 'ui.pagination.previous'|trans({}, 'byfareska_crud') }}" data-action="live#update" data-model="{{ model }}" data-value="{{ page - 1 }}"{{ page <= 1 ? ' disabled' }}>{{ crud_icon('chevron-left') }}</button>
     </li>
     {% for item in items %}
         <li class="contents">
             {% if item == 'gap' %}
                 {% if loop.revindex == 2 or not gapOnRight %}
-                    <input class="{{ cell }} w-14 bg-transparent text-center" type="number" min="1" max="{{ pageCount }}" placeholder="…" aria-label="{{ 'ui.pagination.jump'|trans }}" title="{{ 'ui.pagination.jump_hint'|trans }}" id="{{ model }}-jump" data-controller="live-set" data-live-set-model-value="{{ model }}" data-action="input->live-set#later change->live-set#now">
+                    <input class="{{ cell }} w-14 bg-transparent text-center" type="number" min="1" max="{{ pageCount }}" placeholder="…" aria-label="{{ 'ui.pagination.jump'|trans({}, 'byfareska_crud') }}" title="{{ 'ui.pagination.jump_hint'|trans({}, 'byfareska_crud') }}" id="{{ model }}-jump" data-controller="live-set" data-live-set-model-value="{{ model }}" data-action="input->live-set#later change->live-set#now">
                 {% else %}
                     <span class="{{ cell }}">…</span>
                 {% endif %}
@@ -40,6 +40,6 @@
         </li>
     {% endfor %}
     <li class="contents">
-        <button type="button" class="{{ link }} rounded-e-lg" title="{{ 'ui.pagination.next_tip'|trans }}" aria-label="{{ 'ui.pagination.next'|trans }}" data-action="live#update" data-model="{{ model }}" data-value="{{ page + 1 }}"{{ page >= pageCount ? ' disabled' }}>{{ crud_icon('chevron-right') }}</button>
+        <button type="button" class="{{ link }} rounded-e-lg" title="{{ 'ui.pagination.next_tip'|trans({}, 'byfareska_crud') }}" aria-label="{{ 'ui.pagination.next'|trans({}, 'byfareska_crud') }}" data-action="live#update" data-model="{{ model }}" data-value="{{ page + 1 }}"{{ page >= pageCount ? ' disabled' }}>{{ crud_icon('chevron-right') }}</button>
     </li>
 </ul>

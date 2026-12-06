@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Byfareska\Crud\Files\Form;
 
+use Byfareska\Crud\Translation\CrudText;
 use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
 use Byfareska\Crud\Files\Binding\ColumnBinding;
 use Byfareska\Crud\Files\Binding\FileBinding;
@@ -97,7 +98,7 @@ final class CrudFileType extends AbstractType
                 if ($maxFiles !== null && count($items) > $maxFiles) {
                     $form->addError(new FormError($this->translator->trans('file.field.too_many', [
                         'max' => $maxFiles,
-                    ])));
+                    ], CrudText::DOMAIN)));
                 }
                 $this->submittedFiles->record(
                     self::pathOf($form),

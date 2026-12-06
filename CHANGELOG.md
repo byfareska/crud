@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- A translation file of a bundle registered before CrudBundle (a module of the application) could not override a text
+  of the bundle: the files of the bundles are loaded in the order they are registered. The bundle's own files are now
+  loaded first of all (`CrudTranslationsPass`), so every other file of their domain wins.
 - Signing out from the user menu was refused as "Invalid CSRF token" when the page has a double-submit CSRF script
   (Symfony's `csrf_protection_controller.js`, the bundle's CSRF listener): the form POSTed to the logout address with
   the token in its query, and the script turns only a field into its token. The form now POSTs to the address
@@ -20,6 +23,18 @@
 
 ### Changed
 
+- **The bundle's texts are in a translation domain of their own, `byfareska_crud`** (BC break), no longer in
+  `messages`: its files are `translations/byfareska_crud+intl-icu.<locale>.yaml`, and a file of that domain of the
+  application (ICU or not) or of any bundle overrides them. The texts of the resources (`crud.<name>.*`) stay in
+  `messages`, and so does everything else the application writes; a toast of a resource falls back to the bundle's
+  in its domain.
+  Labels either may give (actions, widgets and their settings, sections of the menu, palette entries, refusals) are
+  translated in the bundle's domain when it has the key, else in `messages`: `|crud_trans` in Twig, `CrudText` in PHP.
+  Upgrading: move the overrides of the bundle's keys from `messages*.<locale>.yaml` to
+  `byfareska_crud+intl-icu.<locale>.yaml` (keep `+intl-icu` for ICU messages); in a theme's own templates, translate a
+  key of the bundle with its domain, `'ui.action.save'|trans({}, 'byfareska_crud')`, and a label that may be the
+  bundle's (`widget.title`, `button.label`, `setting.label`, `link.label` ...) with `|crud_trans`. See
+  [texts.md](docs/texts.md).
 - The second city of the clock (`panel.clock`, the setting `zone`) is a field to type in (`searchable`), its hundreds of
   zones filtered as you type, with `symfony/ux-autocomplete`; a plain list without it.
 
@@ -28,6 +43,8 @@
 - The Twig function `crud_form_target(url)` (`PanelExtension::formTarget()`): the action of a form POSTing to an
   address with a query, and the fields of the query.
 - `OptionalText::trans()`: the translation of a key the application does not have to have, null when it has not.
+- The Twig filter `crud_trans` and `CrudText` (`translate()`, `domainOf()`, a `TranslatableInterface`): a key the
+  bundle or the application may give, translated in the bundle's domain when it has it, else in `messages`.
 
 ## v0.4.1
 

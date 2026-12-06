@@ -34,6 +34,7 @@ use Byfareska\Crud\Resource\RecordScreen;
 use Byfareska\Crud\Resource\RecordView;
 use Byfareska\Crud\Routing\PageParameters;
 use Byfareska\Crud\Security\Actor;
+use Byfareska\Crud\Translation\CrudText;
 use Byfareska\Crud\UseCase\CountsApproximately;
 use Byfareska\Crud\UseCase\Page;
 use Byfareska\Crud\UseCase\Sort;
@@ -1094,7 +1095,7 @@ class CrudList implements ScopedComponent
             // What the dialog asked for is missing (ConfirmInput), a listener refused: nothing was done, the choice
             // stays.
             $this->dispatchBrowserEvent('toast:show', [
-                'title' => $this->translator->trans('crud.toast.bulk_failed'),
+                'title' => $this->translator->trans('crud.toast.bulk_failed', [], CrudText::DOMAIN),
                 'description' => $this->failureMessage->of($failure),
             ]);
 
@@ -1127,7 +1128,7 @@ class CrudList implements ScopedComponent
             $result = $this->actions->run($crud, $name, $id, $input, RecordScreen::List);
         } catch (CrudFailure $failure) {
             $this->dispatchBrowserEvent('toast:show', [
-                'title' => $this->translator->trans('crud.toast.action_failed'),
+                'title' => $this->translator->trans('crud.toast.action_failed', [], CrudText::DOMAIN),
                 'description' => $this->failureMessage->of($failure),
             ]);
 
@@ -1138,7 +1139,9 @@ class CrudList implements ScopedComponent
             $this->previewId = null;
         }
 
-        return $this->tell($result ?? new BulkResult($this->translator->trans('crud.toast.done')));
+        $done = $this->translator->trans('crud.toast.done', [], CrudText::DOMAIN);
+
+        return $this->tell($result ?? new BulkResult($done));
     }
 
     /**
@@ -1209,7 +1212,8 @@ class CrudList implements ScopedComponent
         if ($this->getPreviewed() === null) {
             $this->previewId = null;
             $this->dispatchBrowserEvent('crud-preview:close');
-            $this->dispatchBrowserEvent('toast:show', ['title' => $this->translator->trans('crud.toast.gone')]);
+            $gone = $this->translator->trans('crud.toast.gone', [], CrudText::DOMAIN);
+            $this->dispatchBrowserEvent('toast:show', ['title' => $gone]);
         }
     }
 
@@ -1241,7 +1245,7 @@ class CrudList implements ScopedComponent
             $this->deletion->delete($crud, $id, RecordScreen::List);
         } catch (CrudFailure $failure) {
             $this->dispatchBrowserEvent('toast:show', [
-                'title' => $this->translator->trans('crud.toast.delete_failed'),
+                'title' => $this->translator->trans('crud.toast.delete_failed', [], CrudText::DOMAIN),
                 'description' => $this->failureMessage->of($failure),
             ]);
 

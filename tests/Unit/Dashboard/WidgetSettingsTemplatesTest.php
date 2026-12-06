@@ -9,6 +9,7 @@ use Byfareska\Crud\Component\Widget\ClockWidget;
 use Byfareska\Crud\Dashboard\DashboardWidget;
 use Byfareska\Crud\Dashboard\TimezoneChoices;
 use Byfareska\Crud\Dashboard\WidgetSetting;
+use Byfareska\Crud\Twig\CrudTextExtension;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -18,6 +19,7 @@ use Symfony\UX\TwigComponent\ComponentAttributes;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 use Twig\Runtime\EscaperRuntime;
+use Twig\TwigFilter;
 use Twig\TwigFunction;
 
 /**
@@ -96,6 +98,7 @@ final class WidgetSettingsTemplatesTest extends TestCase
         $templates = dirname(__DIR__, 3) . '/templates/' . $theme;
         $twig = new Environment(new FilesystemLoader([$templates]), ['strict_variables' => true]);
         $twig->addExtension(new TranslationExtension(new IdentityTranslator()));
+        $twig->addFilter(new TwigFilter('crud_trans', new CrudTextExtension(new IdentityTranslator())->trans(...)));
         $twig->addFunction(new TwigFunction(
             'crud_icon',
             static fn (string $name): string => '<i class="bi bi-' . $name . '"></i>',

@@ -10,6 +10,7 @@ use Byfareska\Crud\Dashboard\TimezoneChoices;
 use Byfareska\Crud\Dashboard\WidgetSetting;
 use Byfareska\Crud\Dashboard\WidgetSize;
 use Byfareska\Crud\Panel\ScopedComponent;
+use Byfareska\Crud\Translation\CrudText;
 use DateTimeImmutable;
 use DateTimeZone;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -145,7 +146,7 @@ final class ClockWidget implements ScopedComponent
     private function city(string $zone): string
     {
         if (isset(self::CITIES[$zone])) {
-            return $this->translator->trans('panel.widget.clock.city.' . self::CITIES[$zone]);
+            return $this->translator->trans('panel.widget.clock.city.' . self::CITIES[$zone], [], CrudText::DOMAIN);
         }
 
         $parts = explode('/', $zone);

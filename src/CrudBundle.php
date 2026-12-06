@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Byfareska\Crud;
 
+use Byfareska\Crud\DependencyInjection\CrudTranslationsPass;
 use Symfony\Component\AssetMapper\AssetMapperInterface;
 use Byfareska\Crud\Twig\PanelExtension;
 use Byfareska\Crud\Action\BulkActionHandler;
@@ -910,6 +911,8 @@ final class CrudBundle extends AbstractBundle
         $container->addCompilerPass(new CollectCrudDeclarationsPass());
         // After the declarations are collected: the texts made of the names of the resources, first of the translator.
         $container->addCompilerPass(new CrudDefaultTextsPass());
+        // The bundle's own translation files first, so one of the application or of any bundle overrides them.
+        $container->addCompilerPass(new CrudTranslationsPass());
         // With AssetMapper and StimulusBundle, the panel's script an entrypoint of the application's importmap.
         $container->addCompilerPass(new ImportMapPanelPass());
         // The components of #[AsDashboardWidget] and #[AsTopbarWidget], by the names of their #[AsTwigComponent].

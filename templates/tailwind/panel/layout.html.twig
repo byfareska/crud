@@ -5,7 +5,7 @@
 #}
 {% extends '@CrudTheme/panel/base.html.twig' %}
 
-{% block title %}{% block page_title %}{{ panel_scope().label|trans }}{% endblock %} · {{ panel_brand() }}{% endblock %}
+{% block title %}{% block page_title %}{{ panel_scope().label|crud_trans }}{% endblock %} · {{ panel_brand() }}{% endblock %}
 
 {% block body %}
     {# data-scope tells the command palette which panel it is in (the palette is kept across Turbo visits). #}
@@ -35,7 +35,7 @@
     <twig:Ui:ConfirmDialog />
     {# The window of the library, for the fields of files of the page (byfareska_crud.files) - see pickFiles(). #}
     {% if crud_files_enabled %}
-        <twig:Ui:Modal id="crud-file-library" size="xl" aria-label="{{ 'file.library.title'|trans }}"
+        <twig:Ui:Modal id="crud-file-library" size="xl" aria-label="{{ 'file.library.title'|trans({}, 'byfareska_crud') }}"
             data-controller="overlay file-library"
             data-action="overlay:shown->overlay#focus overlay:hidden->file-library#closed file-library:open->file-library#open">
             <twig:Crud:FileLibrary :scope="panel_scope().name" />

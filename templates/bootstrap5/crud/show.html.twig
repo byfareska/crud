@@ -4,7 +4,7 @@
 {% block record_actions %}
     {# One's own record (AsCrud::$own) has no list to go back to. #}
     {% if not crud.own %}
-        <a class="btn btn-sm btn-outline-secondary" href="{{ crud_return_url(crud, id) }}"{{ actions|filter(action => action.primary) is empty ? ' autofocus' }}>{{ crud_icon('arrow-left', 'me-1') }} {{ 'crud.action.list'|trans }}</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ crud_return_url(crud, id) }}"{{ actions|filter(action => action.primary) is empty ? ' autofocus' }}>{{ crud_icon('arrow-left', 'me-1') }} {{ 'crud.action.list'|trans({}, 'byfareska_crud') }}</a>
     {% endif %}
     {# What can be done with the record - see RecordAction; the main one (edit) last. #}
     {% for action in actions|filter(action => not action.primary)|merge(actions|filter(action => action.primary)) %}

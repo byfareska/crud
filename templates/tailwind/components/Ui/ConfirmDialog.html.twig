@@ -17,7 +17,7 @@
         </div>
     </div>
     <div class="flex justify-end gap-2 bg-gray-50 px-5 py-3 dark:bg-white/5" data-action="keydown->overlay#walk">
-        <button type="button" class="rounded-lg bg-white px-3 py-2 text-sm font-semibold shadow-xs ring-1 ring-gray-300 ring-inset hover:bg-gray-50 dark:bg-white/10 dark:ring-white/10 dark:hover:bg-white/20" commandfor="{{ id }}" command="close" data-overlay-target="autofocus">{{ 'ui.action.cancel'|trans }}</button>
-        <button type="button" class="rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-red-500" commandfor="{{ id }}" command="close" data-confirm-dialog="accept" data-confirm-dialog-label="{{ 'ui.action.confirm'|trans }}">{{ 'ui.action.confirm'|trans }}</button>
+        <button type="button" class="rounded-lg bg-white px-3 py-2 text-sm font-semibold shadow-xs ring-1 ring-gray-300 ring-inset hover:bg-gray-50 dark:bg-white/10 dark:ring-white/10 dark:hover:bg-white/20" commandfor="{{ id }}" command="close" data-overlay-target="autofocus">{{ 'ui.action.cancel'|trans({}, 'byfareska_crud') }}</button>
+        <button type="button" class="rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-red-500" commandfor="{{ id }}" command="close" data-confirm-dialog="accept" data-confirm-dialog-label="{{ 'ui.action.confirm'|trans({}, 'byfareska_crud') }}">{{ 'ui.action.confirm'|trans({}, 'byfareska_crud') }}</button>
     </div>
 </twig:Ui:Modal>

@@ -10,9 +10,9 @@
 
 {% block type_bool %}
     {%- if value -%}
-        <span class="badge text-bg-success">{{ 'crud.value.yes'|trans }}</span>
+        <span class="badge text-bg-success">{{ 'crud.value.yes'|trans({}, 'byfareska_crud') }}</span>
     {%- else -%}
-        <span class="badge text-bg-secondary">{{ 'crud.value.no'|trans }}</span>
+        <span class="badge text-bg-secondary">{{ 'crud.value.no'|trans({}, 'byfareska_crud') }}</span>
     {%- endif -%}
 {% endblock %}
 
@@ -22,10 +22,10 @@
 {% block list_entry %}<span class="badge text-bg-light border me-1">{{ value }}</span>{% endblock %}
 
 {# In the zone the panel shows times in (ChartTimezone), whatever zone the server formats in (crud_wall_clock). #}
-{% block type_date %}<time datetime="{{ value|date('c', false) }}">{{ 'crud.value.datetime'|trans({at: value|crud_wall_clock}) }}</time>{% endblock %}
+{% block type_date %}<time datetime="{{ value|date('c', false) }}">{{ 'crud.value.datetime'|trans({at: value|crud_wall_clock}, 'byfareska_crud') }}</time>{% endblock %}
 
 {# A day, no time (a Doctrine "date" column): "2024-05-01". #}
-{% block type_day %}<time datetime="{{ value }}">{{ 'crud.value.day'|trans({at: value|crud_wall_clock}) }}</time>{% endblock %}
+{% block type_day %}<time datetime="{{ value }}">{{ 'crud.value.day'|trans({at: value|crud_wall_clock}, 'byfareska_crud') }}</time>{% endblock %}
 
 {# By the "type" of a column. Only where a link does not get in the way: a cell of the list opens the preview. #}
 {% block type_email_detail %}<a href="mailto:{{ value }}">{{ value }}</a>{% endblock %}

@@ -7,6 +7,7 @@ namespace Byfareska\Crud\Tests\Unit\Resource;
 use Byfareska\Crud\Attribute\AsCrud;
 use Byfareska\Crud\Driver\Doctrine\DoctrineSource;
 use Byfareska\Crud\Resource\CrudToast;
+use Byfareska\Crud\Translation\CrudText;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use Symfony\Component\Translation\IdentityTranslator;
@@ -15,8 +16,8 @@ use Symfony\Component\Translation\Translator;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The text of a toast: the resource's own when the application has it, else the bundle's - decided by the catalogue,
- * not by the text, which a parameter named like a part of the key changes.
+ * The text of a toast: the resource's own when the application has it (in "messages"), else the bundle's (in its own
+ * domain) - decided by the catalogue, not by the text, which a parameter named like a part of the key changes.
  */
 final class CrudToastTest extends TestCase
 {
@@ -49,6 +50,24 @@ final class CrudToastTest extends TestCase
         );
     }
 
+    public function testTheResourcesOwnTextOfAFileOfNoIcu(): void
+    {
+        $crud = $this->crud('invoice');
+        $translator = $this->translator();
+        $translator->addResource('array', ['crud.invoice.toast.updated' => 'Invoice saved'], 'en', 'messages');
+
+        self::assertSame('Invoice saved', CrudToast::text($translator, $crud, 'updated', ['id' => '7']));
+        self::assertSame('Saved 7', CrudToast::text($translator, $this->crud('order'), 'updated', ['id' => '7']));
+    }
+
+    public function testTheBundlesTextOverriddenInItsDomain(): void
+    {
+        $translator = $this->translator();
+        $translator->addResource('array', ['crud.toast.updated' => 'Stored {id}'], 'en', 'byfareska_crud+intl-icu');
+
+        self::assertSame('Stored 7', CrudToast::text($translator, $this->crud('invoice'), 'updated', ['id' => '7']));
+    }
+
     public function testATranslatorWithoutCatalogues(): void
     {
         $crud = $this->crud('knowledge_file');
@@ -60,10 +79,11 @@ final class CrudToastTest extends TestCase
                 ?string $domain = null,
                 ?string $locale = null,
             ): string {
-                return new IdentityTranslator()->trans(
-                    ['crud.toast.updated' => 'Saved {id}', 'crud.invoice.toast.updated' => 'Invoice saved'][$id] ?? $id,
-                    $parameters,
-                );
+                $texts = $domain === CrudText::DOMAIN
+                    ? ['crud.toast.updated' => 'Saved {id}']
+                    : ['crud.invoice.toast.updated' => 'Invoice saved'];
+
+                return new IdentityTranslator()->trans($texts[$id] ?? $id, $parameters);
             }
 
             public function getLocale(): string
@@ -85,8 +105,8 @@ final class CrudToastTest extends TestCase
     }
 
     /**
-     * English texts, ICU messages as the bundle's: its toast, and the application's own; the language of the request
-     * falls back to them.
+     * English texts, ICU messages as the bundle's: its toast in its domain, and the application's own in "messages";
+     * the language of the request falls back to them.
      *
      * @param array<string, string> $own
      */
@@ -95,7 +115,8 @@ final class CrudToastTest extends TestCase
         $translator = new Translator($locale);
         $translator->setFallbackLocales(['en']);
         $translator->addLoader('array', new ArrayLoader());
-        $translator->addResource('array', ['crud.toast.updated' => 'Saved {id}'] + $own, 'en', 'messages+intl-icu');
+        $translator->addResource('array', ['crud.toast.updated' => 'Saved {id}'], 'en', 'byfareska_crud+intl-icu');
+        $translator->addResource('array', $own, 'en', 'messages+intl-icu');
 
         return $translator;
     }

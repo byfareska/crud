@@ -6,7 +6,7 @@
 #}
 {% extends '@CrudTheme/panel/base.html.twig' %}
 
-{% block title %}{% block page_title %}{{ panel_scope().label|trans }}{% endblock %} · {{ panel_brand() }}{% endblock %}
+{% block title %}{% block page_title %}{{ panel_scope().label|crud_trans }}{% endblock %} · {{ panel_brand() }}{% endblock %}
 
 {% block body %}
     {# Taken before the component: a block of this template is not seen from inside the content of a component. #}
@@ -32,7 +32,7 @@
                     {% block footer %}
                     <footer class="d-flex flex-wrap justify-content-between text-body-secondary small border-top mt-5 pt-3">
                         <span>&copy; {{ 'now'|date('Y') }} {{ panel_brand() }}</span>
-                        <span>{{ panel_scope().label|trans }}</span>
+                        <span>{{ panel_scope().label|crud_trans }}</span>
                     </footer>
                     {% endblock %}
                 </main>
@@ -47,7 +47,7 @@
     <twig:Ui:ConfirmDialog />
     {# The window of the library, for the fields of files of the page (byfareska_crud.files) - see pickFiles(). #}
     {% if crud_files_enabled %}
-        <twig:Ui:Modal id="crud-file-library" size="xl" aria-label="{{ 'file.library.title'|trans }}"
+        <twig:Ui:Modal id="crud-file-library" size="xl" aria-label="{{ 'file.library.title'|trans({}, 'byfareska_crud') }}"
             data-controller="overlay file-library" data-file-library-chosen-class="border-primary bg-primary-subtle"
             data-action="overlay:shown->overlay#focus overlay:hidden->file-library#closed file-library:open->file-library#open">
             <twig:Crud:FileLibrary :scope="panel_scope().name" />

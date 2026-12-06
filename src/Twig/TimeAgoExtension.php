@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Byfareska\Crud\Twig;
 
+use Byfareska\Crud\Translation\CrudText;
 use DateTimeImmutable;
 use DateTimeInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -30,11 +31,19 @@ final readonly class TimeAgoExtension
         $seconds = max(0, ($now ?? new DateTimeImmutable())->getTimestamp() - $at->getTimestamp());
 
         return match (true) {
-            $seconds < 60 => $this->translator->trans('ui.time_ago.now'),
-            $seconds < 3600 => $this->translator->trans('ui.time_ago.minutes', ['count' => intdiv($seconds, 60)]),
-            $seconds < 86400 => $this->translator->trans('ui.time_ago.hours', ['count' => intdiv($seconds, 3600)]),
-            $seconds < 7 * 86400 => $this->translator->trans('ui.time_ago.days', ['count' => intdiv($seconds, 86400)]),
-            default => $this->translator->trans('ui.time_ago.date', ['at' => $at]),
+            $seconds < 60 => $this->text('now'),
+            $seconds < 3600 => $this->text('minutes', ['count' => intdiv($seconds, 60)]),
+            $seconds < 86400 => $this->text('hours', ['count' => intdiv($seconds, 3600)]),
+            $seconds < 7 * 86400 => $this->text('days', ['count' => intdiv($seconds, 86400)]),
+            default => $this->text('date', ['at' => $at]),
         };
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     */
+    private function text(string $name, array $parameters = []): string
+    {
+        return $this->translator->trans('ui.time_ago.' . $name, $parameters, CrudText::DOMAIN);
     }
 }

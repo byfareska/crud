@@ -44,6 +44,11 @@ Dashboard layouts are stored with Doctrine by default. Run `bin/console doctrine
 You're on a version without text fallbacks, or a translation exists but is empty. Add the keys from
 [texts.md](texts.md).
 
+## My translation of a text of the bundle is not used
+
+The bundle's texts (`ui.*`, `panel.*`, `file.*`, `crud.toast.*` ...) are in the domain `byfareska_crud`, not in
+`messages`. Move the key to `translations/byfareska_crud+intl-icu.<locale>.yaml`, see [texts.md](texts.md).
+
 ## `Object of class … could not be converted to string`
 
 A relation is shown in a form or a filter and the bundle can't name the related entity. Name it in one of these ways:

@@ -1,9 +1,36 @@
 # Texts
 
-All texts go through the `messages` domain, with ICU MessageFormat. The bundle's own texts (`ui.*`, `crud.*`,
-`panel.*`) are translated into 25 languages; override any of them in your application.
+Texts are ICU MessageFormat, in two translation domains:
+
+| Domain | What | Where you write it |
+| --- | --- | --- |
+| `byfareska_crud` | the bundle's own texts: `ui.*`, `panel.*`, `file.*` and the `crud.*` of no resource (`crud.action.edit`, `crud.toast.updated`, `crud.error.taken`). Translated into 25 languages | only to override one: `translations/byfareska_crud+intl-icu.<locale>.yaml` |
+| `messages` | your texts: those of your resources (`crud.<name>.*`), sections of the menu, labels you give in attributes and configuration, keys of your own | `translations/messages+intl-icu.<locale>.yaml`, as usual |
+
+## Overriding a text of the bundle
+
+Write its key in a file of the bundle's domain. Only the keys you write change; the rest stay the bundle's.
+
+```yaml
+# translations/byfareska_crud+intl-icu.en.yaml
+ui:
+    pagination:
+        previous_tip: 'Previous page (PageUp)'
+crud:
+    toast:
+        updated: 'Saved'
+```
+
+The name of the file matters: `<domain>+intl-icu.<locale>.yaml` holds ICU messages, as the bundle's do (plurals,
+`{count, number}`); `byfareska_crud.<locale>.yaml`, without `+intl-icu`, overrides as well, but its texts are not
+formatted by ICU. A key of the bundle written in `messages` overrides nothing.
+
+The bundle's files are loaded before every other translation file, so any file of the same domain wins over them:
+your application's, and one of a bundle registered before CrudBundle (a module of a modular application).
 
 ## Keys of a resource
+
+These are yours, in `messages`:
 
 | Key | Used for | Fallback when missing |
 | --- | --- | --- |
@@ -15,11 +42,12 @@ All texts go through the `messages` domain, with ICU MessageFormat. The bundle's
 | `crud.<name>.palette.keywords` | command palette search | none |
 | `crud.<name>.action.<action>` | buttons of record actions and pages | the action humanized |
 | `crud.<name>.bulk.<action>` | bulk action buttons | the action humanized |
-| `crud.<name>.toast.created`, `.updated`, `.deleted` | replace the bundle's toasts; get `{id}` and the saved plain values: `'Invoice {number} issued'` | the bundle's toast |
+| `crud.<name>.toast.created`, `.updated`, `.deleted` | replace the bundle's toasts; get `{id}` and the saved plain values: `'Invoice {number} issued'` | the bundle's toast, `crud.toast.*` of `byfareska_crud` |
 
 A missing translation is shown as readable text, never as the raw key. The fallbacks are a catalogue the bundle
-builds from the names of your resources (`CrudDefaultTexts`). It is loaded before every translation file, so any
-translation of yours wins. It exists in the default locale and in English, which other locales fall back to.
+builds from the names of your resources (`CrudDefaultTexts`), in `messages`. It is loaded before every translation
+file, so any translation of yours wins. It exists in the default locale and in English, which other locales fall back
+to.
 
 `ResourceFieldNames` services add the fields a driver knows. The Doctrine driver adds every mapped field and relation,
 so the labels of a guessed form are covered too. Help texts, toasts and palette keywords have no fallback.
@@ -31,23 +59,27 @@ have no fallback: use plain text or translate them.
 A resource can't be named like one of the bundle's text groups (`action`, `filter`, `toast`, …, see
 `AsCrud::RESERVED_NAMES`), because its texts would collide with the bundle's.
 
-## Example
+## Keys either may give
 
-```yaml
-# translations/messages+intl-icu.en.yaml
-crud:
-    product:
-        title: Products
-        new: New product
-        edit: Edit product
-        field:
-            category: { name: Category }
-            createdAt: { name: Added }
-        toast:
-            created: 'Product {name} added'
+Some labels come from the bundle or from you: those of actions and buttons, of widgets, their settings and
+categories, sections and links of the menu, entries of the command palette, panels, confirmation questions
+(`DeleteAction::$message`) and refusals (`CrudFailure::$translationKey`, `FileRefused`, `WidgetSettingRefused`).
+They are translated in `byfareska_crud` when it has the key, else in `messages`: `panel.nav.section.main` is the
+bundle's, `app.nav.catalog` yours.
+
+In a template of a theme:
+
+```twig
+{{ 'ui.action.save'|trans({}, 'byfareska_crud') }}   {# a text of the bundle #}
+{{ crud.key('title')|trans }}                         {# a text of a resource, in messages #}
+{{ widget.title|crud_trans }}                         {# a key of either #}
 ```
+
+In PHP, `CrudText::translate($translator, $key, $parameters)`, or `new CrudText($key)` where a
+`TranslatableInterface` is taken (the label of a choice). `CrudText::DOMAIN` is the name of the bundle's domain.
 
 ## Refusals
 
 What is refused (a validation error, a guard, a database constraint) is shown by the `FailureMessage` service with a
-translation key, `crud.error.*` by default. Pass your own key in `new CrudFailure(409, translationKey: 'app.paid')`.
+translation key, `crud.error.*` of the bundle by default. Pass your own key, in `messages`, in
+`new CrudFailure(409, translationKey: 'app.paid')`.

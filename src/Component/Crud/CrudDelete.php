@@ -18,6 +18,7 @@ use Byfareska\Crud\Resource\CrudToast;
 use Byfareska\Crud\Resource\FailureMessage;
 use Byfareska\Crud\Resource\RecordDeletion;
 use Byfareska\Crud\Resource\RecordScreen;
+use Byfareska\Crud\Translation\CrudText;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
@@ -132,7 +133,7 @@ final class CrudDelete implements ScopedComponent
             $this->deletion->delete($crud, $this->id, RecordScreen::Details);
         } catch (CrudFailure $failure) {
             $this->dispatchBrowserEvent('toast:show', [
-                'title' => $this->translator->trans('crud.toast.delete_failed'),
+                'title' => $this->translator->trans('crud.toast.delete_failed', [], CrudText::DOMAIN),
                 'description' => $this->failureMessage->of($failure),
             ]);
 

@@ -12,7 +12,7 @@
     <{{ tag }} class="h6 fw-semibold d-flex align-items-center gap-2 mb-3">
         {% if node.icon %}{{ crud_icon(node.icon) }}{% endif %}
         <span>{{ label|trans }}</span>
-        {% if errors %}<span class="badge rounded-pill text-bg-danger" title="{{ 'crud.layout.errors'|trans({count: errors}) }}">{{ errors }}</span>{% endif %}
+        {% if errors %}<span class="badge rounded-pill text-bg-danger" title="{{ 'crud.layout.errors'|trans({count: errors}, 'byfareska_crud') }}">{{ errors }}</span>{% endif %}
     </{{ tag }}>
 {% endmacro %}
 
@@ -45,7 +45,7 @@
                         {% if tab.icon %}{{ crud_icon(tab.icon) }}{% endif %}
                         <span>{{ layout.label(tab)|trans }}</span>
                         {% if badge is not null %}<span class="badge rounded-pill text-bg-secondary">{{ badge }}</span>{% endif %}
-                        {% if errors %}<span class="badge rounded-pill text-bg-danger" title="{{ 'crud.layout.errors'|trans({count: errors}) }}">{{ errors }}</span>{% endif %}
+                        {% if errors %}<span class="badge rounded-pill text-bg-danger" title="{{ 'crud.layout.errors'|trans({count: errors}, 'byfareska_crud') }}">{{ errors }}</span>{% endif %}
                     </button>
                 {% endfor %}
             </div>
@@ -131,7 +131,7 @@
     {% else %}
         {% set row = layout.row(node.name) %}
         <dl class="mb-3">
-            {% if node.label %}<dt class="small text-body-secondary fw-normal">{{ row.column.label|trans }}</dt>{% endif %}
+            {% if node.label %}<dt class="small text-body-secondary fw-normal">{{ row.column.label|crud_trans }}</dt>{% endif %}
             <dd class="mb-0">{{ crud_value(crud, row.column, row.value, layout.item, 'detail') }}</dd>
         </dl>
     {% endif %}

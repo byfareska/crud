@@ -7,6 +7,7 @@ namespace Byfareska\Crud\Files;
 use Byfareska\Crud\Files\Form\CrudFileType;
 use Byfareska\Crud\Files\Image\ImageVariant;
 use Byfareska\Crud\Files\Image\ImageVariants;
+use Byfareska\Crud\Translation\CrudText;
 use Byfareska\Crud\Translation\OptionalText;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -239,7 +240,12 @@ final readonly class RichTextFiles
             return $this->trans($variant->label);
         }
         $label = $this->translator instanceof TranslatorInterface
-            ? OptionalText::trans($this->translator, 'file.size.' . $variant->name)
+            ? OptionalText::trans(
+                $this->translator,
+                'file.size.' . $variant->name,
+                [],
+                CrudText::domainOf($this->translator, 'file.size.' . $variant->name),
+            )
             : null;
 
         return $label ?? ucfirst(str_replace(['_', '-'], ' ', $variant->name));
@@ -247,7 +253,7 @@ final readonly class RichTextFiles
 
     private function trans(string $key): string
     {
-        return $this->translator?->trans($key) ?? $key;
+        return $this->translator instanceof TranslatorInterface ? CrudText::translate($this->translator, $key) : $key;
     }
 
     /**

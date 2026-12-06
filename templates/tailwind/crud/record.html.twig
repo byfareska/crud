@@ -40,8 +40,8 @@
    the list. #}
 {% block record_actions %}
     {% if crud.can(operation.Read) and (id is not null or crud.own) %}
-        <a class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-xs ring-1 ring-gray-300 ring-inset hover:bg-gray-50 disabled:opacity-50 dark:bg-white/10 dark:text-white dark:ring-white/10 dark:hover:bg-white/20" href="{{ path(crud.route('show'), crud.recordParameters(id)) }}" autofocus>{{ crud_icon('arrow-left') }} {{ 'crud.action.details'|trans }}</a>
+        <a class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-xs ring-1 ring-gray-300 ring-inset hover:bg-gray-50 disabled:opacity-50 dark:bg-white/10 dark:text-white dark:ring-white/10 dark:hover:bg-white/20" href="{{ path(crud.route('show'), crud.recordParameters(id)) }}" autofocus>{{ crud_icon('arrow-left') }} {{ 'crud.action.details'|trans({}, 'byfareska_crud') }}</a>
     {% elseif not crud.own %}
-        <a class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-xs ring-1 ring-gray-300 ring-inset hover:bg-gray-50 disabled:opacity-50 dark:bg-white/10 dark:text-white dark:ring-white/10 dark:hover:bg-white/20" href="{{ crud_return_url(crud, id) }}" autofocus>{{ crud_icon('arrow-left') }} {{ 'crud.action.list'|trans }}</a>
+        <a class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-xs ring-1 ring-gray-300 ring-inset hover:bg-gray-50 disabled:opacity-50 dark:bg-white/10 dark:text-white dark:ring-white/10 dark:hover:bg-white/20" href="{{ crud_return_url(crud, id) }}" autofocus>{{ crud_icon('arrow-left') }} {{ 'crud.action.list'|trans({}, 'byfareska_crud') }}</a>
     {% endif %}
 {% endblock %}
