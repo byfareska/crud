@@ -9,11 +9,16 @@
   the token in its query, and the script turns only a field into its token. The form now POSTs to the address
   without its query, every parameter of the query (the token, whatever the firewall's `csrf_parameter`) a hidden
   field. Theme overrides of `components/Panel/UserMenu.html.twig` should do the same (`crud_form_target()`).
+- The toast of a resource whose key has the name of one of its fields in it (`crud.knowledge_file.toast.updated` and a
+  field `file`) showed the key, broken by that value, instead of the bundle's toast: whether the application has the
+  key was read from the text, which the parameters change. It is now asked of the catalogue of the language and of
+  those it falls back to (`OptionalText`), and so is the translation of the name of an image size (`file.size.<name>`).
 
 ### Added
 
 - The Twig function `crud_form_target(url)` (`PanelExtension::formTarget()`): the action of a form POSTing to an
   address with a query, and the fields of the query.
+- `OptionalText::trans()`: the translation of a key the application does not have to have, null when it has not.
 
 ## v0.4.1
 
