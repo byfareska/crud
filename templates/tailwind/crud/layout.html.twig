@@ -39,9 +39,11 @@
     {% if layout.compact %}
         {% for tab in tabs %}{{ crud_layout_part(layout, tab) }}{% endfor %}
     {% else %}
-        {# Worked with the keyboard too: ← / → and Tab from one tab of a form into the next - see the tabs controller. #}
-        <div class="crud-tabs" data-controller="tabs">
-            <div class="mb-4 flex gap-4 overflow-x-auto border-b border-gray-200 dark:border-white/10 crud-tab-list" role="tablist">
+        {# Worked with the keyboard too: ← / → and Tab from one tab of a form into the next - see the tabs controller; with
+           byfareska_crud.keyboard "tab_digits" 1 … 9 open the first nine, their number shown on them. #}
+        {% set digits = crud_keyboard('tab_digits') %}
+        <div class="crud-tabs" data-controller="tabs"{% if digits %} data-tabs-digits-value="true"{% endif %}>
+            <div class="mb-4 flex gap-4 overflow-x-auto border-b border-gray-200 dark:border-white/10 crud-tab-list" role="tablist"{{ crud_attrs(crud_focus_zone('[role=tab][aria-selected=true]')) }}>
                 {% for tab in tabs %}
                     {% set active = layout.isActive(tab) %}
                     {% set errors = layout.errors(tab) %}
@@ -49,12 +51,13 @@
                     <button type="button" role="tab" id="{{ layout.domId(tab) }}-tab"
                         class="-mb-px flex items-center gap-2 border-b-2 border-transparent px-1 py-2 text-sm font-medium whitespace-nowrap text-gray-500 hover:text-gray-700 aria-selected:border-indigo-600 aria-selected:text-indigo-600 dark:text-gray-400 dark:hover:text-gray-200 dark:aria-selected:border-indigo-400 dark:aria-selected:text-indigo-400{{ errors ? ' text-red-600 dark:text-red-400' }}"
                         aria-controls="{{ layout.domId(tab) }}" aria-selected="{{ active ? 'true' : 'false' }}"{{ active ? '' : ' tabindex="-1"' }}
-                                                data-tabs-target="tab" data-action="tabs#select keydown->tabs#walk" data-tabs-name-param="{{ tab.name }}"
+                                                data-tabs-target="tab" data-action="tabs#select keydown->tabs#walk" data-tabs-name-param="{{ tab.name }}"{% if digits and loop.index <= 9 %} aria-keyshortcuts="{{ loop.index }}"{% endif %}
                     >
                         {% if tab.icon %}{{ crud_icon(tab.icon) }}{% endif %}
                         <span>{{ layout.label(tab)|trans }}</span>
                         {% if badge is not null %}<span class="rounded-full bg-gray-100 px-1.5 text-xs dark:bg-white/10">{{ badge }}</span>{% endif %}
                         {% if errors %}<span class="rounded-full bg-red-600 px-1.5 text-xs text-white" title="{{ 'crud.layout.errors'|trans({count: errors}, 'byfareska_crud') }}">{{ errors }}</span>{% endif %}
+                        {% if digits and loop.index <= 9 %}<twig:Ui:Shortcut :key="loop.index" :mod="false" aria-hidden="true" />{% endif %}
                     </button>
                 {% endfor %}
             </div>

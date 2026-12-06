@@ -35,6 +35,9 @@
                 var dark = {{ block('theme_dark_schemes')|trim|raw }}.indexOf(theme) >= 0 ? 'dark' : 'light';
                 document.documentElement.setAttribute('data-color-scheme', dark);
                 document.documentElement.style.colorScheme = dark;
+                // An Apple device: Ui:Shortcut shows ⌘ there, else Ctrl.
+                var platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+                if (/mac|iphone|ipad|ipod/i.test(platform)) { document.documentElement.setAttribute('data-platform', 'apple'); }
 {% if block('theme_script_extra')|trim is not empty %}
                 {{ block('theme_script_extra') }}
 {% endif %}
@@ -46,8 +49,9 @@
         <title>{% block title %}{{ panel_brand() }}{% endblock %}</title>
         {% block assets %}{{ include('@CrudTheme/panel/_assets.html.twig') }}{% endblock %}
     </head>
-    {# data-scope: the panel of the page, for the command palette (kept across Turbo visits) - in any layout extending this one. #}
-    <body class="{% block body_class %}min-h-full bg-base-200 text-base-content antialiased{% endblock %}" data-scope="{{ panel_scope().name }}">
+    {# data-scope: the panel of the page, for the command palette (kept across Turbo visits) - in any layout extending this one;
+       the focus-zones controller while byfareska_crud.keyboard "zones" is on (Ctrl + ← / → between the parts of the page). #}
+    <body class="{% block body_class %}min-h-full bg-base-200 text-base-content antialiased{% endblock %}" data-scope="{{ panel_scope().name }}"{% if crud_keyboard('zones') %} data-controller="focus-zones"{% endif %}>
         {% block body %}{% endblock %}
     </body>
 </html>

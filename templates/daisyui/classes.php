@@ -51,4 +51,6 @@ return [
     'pagination' => 'join',
     'pagination.link' => 'join-item btn btn-sm min-w-8 px-2',
     'pagination.current' => 'btn-active btn-primary',
+    // The hint of a keyboard shortcut (Ui:Shortcut), on a button; from "md" up (a keyboard).
+    'shortcut' => 'kbd kbd-xs ms-1.5 hidden md:inline-flex',
 ];

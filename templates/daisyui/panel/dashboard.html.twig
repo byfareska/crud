@@ -38,14 +38,14 @@
             <twig:block name="actions">
                 {{ dashboard_filters }}
                 {{ dashboard_actions }}
-                <button class="{{ crud_class('button.outline', 'btn-success btn-outline') }}" type="button" commandfor="widget-gallery" command="show-modal" data-dashboard-grid-target="addButton">
-                    {{ crud_icon('plus-lg') }}{{ 'panel.dashboard.add'|trans({}, 'byfareska_crud') }}
+                <button class="{{ crud_class('button.outline', 'btn-success btn-outline') }}" type="button" commandfor="widget-gallery" command="show-modal" data-dashboard-grid-target="addButton"{{ crud_attrs(crud_hotkey('dashboard_add')) }}>
+                    {{ crud_icon('plus-lg') }}{{ 'panel.dashboard.add'|trans({}, 'byfareska_crud') }}{{ crud_shortcut('dashboard_add') }}
                 </button>
-                <button class="{{ crud_class('button.outline', 'btn-warning btn-outline') }}" type="button" data-dashboard-grid-target="editButton" data-action="dashboard-grid#edit">
-                    {{ crud_icon('grid-1x2') }}{{ 'panel.dashboard.edit'|trans({}, 'byfareska_crud') }}
+                <button class="{{ crud_class('button.outline', 'btn-warning btn-outline') }}" type="button" data-dashboard-grid-target="editButton" data-action="dashboard-grid#edit"{{ crud_attrs(crud_hotkey('dashboard_edit')) }}>
+                    {{ crud_icon('grid-1x2') }}{{ 'panel.dashboard.edit'|trans({}, 'byfareska_crud') }}{{ crud_shortcut('dashboard_edit') }}
                 </button>
-                <button class="{{ crud_class('button.primary') }}" type="button" hidden disabled data-dashboard-grid-target="doneButton" data-action="dashboard-grid#done">
-                    {{ crud_icon('check-lg') }}{{ 'panel.dashboard.done'|trans({}, 'byfareska_crud') }}
+                <button class="{{ crud_class('button.primary') }}" type="button" hidden disabled data-dashboard-grid-target="doneButton" data-action="dashboard-grid#done"{{ crud_attrs(crud_hotkey('dashboard_done')) }}>
+                    {{ crud_icon('check-lg') }}{{ 'panel.dashboard.done'|trans({}, 'byfareska_crud') }}{{ crud_shortcut('dashboard_done') }}
                 </button>
                 <details class="relative" data-dropdown data-controller="dropdown" data-action="toggle->dropdown#toggle keydown.esc->dropdown#escape">
                     <summary class="{{ crud_class('button.secondary', 'btn-square list-none [&::-webkit-details-marker]:hidden') }}"

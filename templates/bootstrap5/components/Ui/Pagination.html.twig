@@ -4,8 +4,13 @@
     page" field (not bound with data-model: the component would write the current page into it). Using it scrolls the
     closest ancestor matching `scrollTo` into view. Its classes are the theme's tokens pagination, pagination.link and
     pagination.current (crud_class()).
+    The arrows carry data-crud-part="page-previous" / "page-next" and, with byfareska_crud.keyboard, the keys of the
+    shortcuts "page_previous" / "page_next" (← / →; the hotkey controller), said in their tooltips.
 #}
 {% props page, pageCount, model = 'page', scrollTo = '[data-scroll-anchor]' %}
+{# Their keys, while byfareska_crud.keyboard is enabled ("page_previous", "page_next"): said in their tooltips. #}
+{% set previousKeys = crud_keys('page_previous') %}
+{% set nextKeys = crud_keys('page_next') %}
 {% set gapOnRight = pageCount > 7 and page < pageCount - 3 %}
 {% if pageCount <= 7 %}
     {% set items = pageCount > 0 ? 1..pageCount : [] %}
@@ -22,8 +27,8 @@
     'data-scroll-to-selector-value': scrollTo,
     'data-action': 'click->scroll-to#scroll live-set:set->scroll-to#scroll',
 }) }}>
-    <li class="page-item{{ page <= 1 ? ' disabled' }}" title="{{ 'ui.pagination.previous_tip'|trans({}, 'byfareska_crud') }}">
-        <button type="button" class="{{ crud_class('pagination.link') }}" aria-label="{{ 'ui.pagination.previous'|trans({}, 'byfareska_crud') }}" data-action="live#update" data-model="{{ model }}" data-value="{{ page - 1 }}"{{ page <= 1 ? ' disabled' }}>{{ crud_icon('chevron-left') }}</button>
+    <li class="page-item{{ page <= 1 ? ' disabled' }}" title="{{ 'ui.pagination.previous_tip'|trans({}, 'byfareska_crud') ~ (previousKeys ? ' (' ~ previousKeys.label ~ ')') }}">
+        <button type="button" class="{{ crud_class('pagination.link') }}" aria-label="{{ 'ui.pagination.previous'|trans({}, 'byfareska_crud') }}" data-action="live#update" data-model="{{ model }}" data-value="{{ page - 1 }}"{{ page <= 1 ? ' disabled' }} data-crud-part="page-previous"{{ crud_attrs(crud_hotkey('page_previous')) }}>{{ crud_icon('chevron-left') }}</button>
     </li>
     {% for item in items %}
         {% if item == 'gap' %}
@@ -40,7 +45,7 @@
             </li>
         {% endif %}
     {% endfor %}
-    <li class="page-item{{ page >= pageCount ? ' disabled' }}" title="{{ 'ui.pagination.next_tip'|trans({}, 'byfareska_crud') }}">
-        <button type="button" class="{{ crud_class('pagination.link') }}" aria-label="{{ 'ui.pagination.next'|trans({}, 'byfareska_crud') }}" data-action="live#update" data-model="{{ model }}" data-value="{{ page + 1 }}"{{ page >= pageCount ? ' disabled' }}>{{ crud_icon('chevron-right') }}</button>
+    <li class="page-item{{ page >= pageCount ? ' disabled' }}" title="{{ 'ui.pagination.next_tip'|trans({}, 'byfareska_crud') ~ (nextKeys ? ' (' ~ nextKeys.label ~ ')') }}">
+        <button type="button" class="{{ crud_class('pagination.link') }}" aria-label="{{ 'ui.pagination.next'|trans({}, 'byfareska_crud') }}" data-action="live#update" data-model="{{ model }}" data-value="{{ page + 1 }}"{{ page >= pageCount ? ' disabled' }} data-crud-part="page-next"{{ crud_attrs(crud_hotkey('page_next')) }}>{{ crud_icon('chevron-right') }}</button>
     </li>
 </ul>

@@ -187,6 +187,7 @@ use Symfony\Component\DependencyInjection\Reference;
 use Byfareska\Crud\Chart\ChartTimezone;
 use Byfareska\Crud\Chart\TwigChartTimezone;
 use Byfareska\Crud\Panel\ScopeExtension;
+use Byfareska\Crud\Panel\KeyShortcut;
 use Byfareska\Crud\Autocomplete\RelationChoiceLabel;
 use Byfareska\Crud\Driver\CrudDriver;
 use Byfareska\Crud\Translation\ResourceFieldNames;
@@ -857,6 +858,70 @@ final class CrudBundle extends AbstractBundle
                         ->end()
                     ->end()
                 ->end()
+                ->arrayNode('keyboard')
+                    ->info(
+                        'The keyboard layer of the panels: shortcuts on the buttons of the pages and of the actions '
+                        . 'of a record, shown on them, 1-9 on the tabs, the rows of a list, Ctrl + ← / → between the '
+                        . 'parts of a page. Off until enabled.',
+                    )
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->booleanNode('enabled')->defaultFalse()->end()
+                        ->arrayNode('shortcuts')
+                            ->info(
+                                'The shortcuts by name, over the bundle\'s (Keyboard::SHORTCUTS: save mod+s, back '
+                                . 'escape, new n, search "/ mod+/", clear_filters escape, palette mod+k, page_previous '
+                                . 'arrowleft, page_next arrowright, dashboard_add n, dashboard_edit e, dashboard_done '
+                                . 'escape); null leaves one out. A name of your own for your own templates '
+                                . '(crud_hotkey()). The `key` of the keyboard event in lower case, "mod+" for Ctrl / '
+                                . '⌘, "alt+", "shift+"; several separated by a space.',
+                            )
+                            ->normalizeKeys(false)
+                            ->useAttributeAsKey('name')
+                            ->scalarPrototype()
+                                ->validate()
+                                    ->ifTrue(static fn (mixed $keys): bool => $keys !== null
+                                        && !KeyShortcut::isValid($keys))
+                                    ->thenInvalid('%s is not a keyboard shortcut ("e", "mod+s", "escape", "/ mod+/").')
+                                ->end()
+                            ->end()
+                        ->end()
+                        ->arrayNode('actions')
+                            ->info(
+                                'The keys of the actions of a record by the name of the action, over the bundle\'s '
+                                . '(details d, edit e, delete delete): on a row of a list, in its menu and among the '
+                                . 'buttons of a record. null leaves one out; an ActionButton may name its own (key).',
+                            )
+                            ->normalizeKeys(false)
+                            ->useAttributeAsKey('name')
+                            ->scalarPrototype()
+                                ->validate()
+                                    ->ifTrue(static fn (mixed $keys): bool => $keys !== null
+                                        && !KeyShortcut::isValid($keys))
+                                    ->thenInvalid('%s is not a keyboard shortcut ("d", "delete", "mod+p").')
+                                ->end()
+                            ->end()
+                        ->end()
+                        ->booleanNode('tab_digits')
+                            ->info('Whether 1-9 open the tabs of a form or of the details, their number on them.')
+                            ->defaultTrue()
+                        ->end()
+                        ->booleanNode('rows')
+                            ->info(
+                                'Whether the rows of a list take the focus: ↑ / ↓ between them, Enter opens the '
+                                . 'record, the keys of its actions, ← / → the pages.',
+                            )
+                            ->defaultTrue()
+                        ->end()
+                        ->booleanNode('zones')
+                            ->info(
+                                'Whether Ctrl + ← / → move the focus between the parts of a page (the menu, the head, '
+                                . 'the list, the tabs), ↑ / ↓ along the links of the menu.',
+                            )
+                            ->defaultFalse()
+                        ->end()
+                    ->end()
+                ->end()
                 ->arrayNode('dashboard')
                     ->addDefaultsIfNotSet()
                     ->children()
@@ -1036,6 +1101,14 @@ final class CrudBundle extends AbstractBundle
      *         columns: int,
      *     },
      *     chart: array{day_bucket: string|null, stored_timezone: string|null},
+     *     keyboard: array{
+     *         enabled: bool,
+     *         shortcuts: array<string, string|null>,
+     *         actions: array<string, string|null>,
+     *         tab_digits: bool,
+     *         rows: bool,
+     *         zones: bool,
+     *     },
      *     files: array{
      *         enabled: bool,
      *         default_storage: string|null,
@@ -1109,6 +1182,14 @@ final class CrudBundle extends AbstractBundle
         ]));
         $parameters->set('byfareska_crud.form_themes', array_values($config['form_themes']));
         $parameters->set('byfareska_crud.chart.stored_timezone', $config['chart']['stored_timezone']);
+        $parameters->set('byfareska_crud.keyboard.enabled', $config['keyboard']['enabled']);
+        $parameters->set('byfareska_crud.keyboard.shortcuts', $config['keyboard']['shortcuts']);
+        $parameters->set('byfareska_crud.keyboard.actions', $config['keyboard']['actions']);
+        $parameters->set('byfareska_crud.keyboard.parts', [
+            'tab_digits' => $config['keyboard']['tab_digits'],
+            'rows' => $config['keyboard']['rows'],
+            'zones' => $config['keyboard']['zones'],
+        ]);
 
         $services = $container->services();
         $services->defaults()->autowire()->autoconfigure();
@@ -1132,7 +1213,7 @@ final class CrudBundle extends AbstractBundle
                 $src . '/Dashboard/Storage/DashboardLayoutRecord.php',
                 $src . '/Driver/*/*Source.php',
                 $src . '/Driver/Doctrine/{DoctrineForm,DoctrineQuery,DoctrineListQuery,FieldSort,LikePattern}.php',
-                $src . '/Panel/Scope.php',
+                $src . '/Panel/{Scope,KeyShortcut}.php',
                 $src . '/Page/CrudContext.php',
                 $src . '/Action/{ActionButton,ComponentAction,DeleteAction,DetailsAction,EditAction}.php',
                 $src . '/Action/{LiveListAction,NoAction,RouteAction,DuplicateAction,ConfirmInput}.php',

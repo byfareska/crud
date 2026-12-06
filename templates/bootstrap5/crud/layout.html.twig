@@ -30,9 +30,11 @@
     {% if layout.compact %}
         {% for tab in tabs %}{{ crud_layout_part(layout, tab) }}{% endfor %}
     {% else %}
-        {# Worked with the keyboard too: ← / → and Tab from one tab of a form into the next - see the tabs controller. #}
-        <div class="crud-tabs" data-controller="tabs">
-            <div class="nav nav-tabs mb-3 crud-tab-list" role="tablist">
+        {# Worked with the keyboard too: ← / → and Tab from one tab of a form into the next - see the tabs controller; with
+           byfareska_crud.keyboard "tab_digits" 1 … 9 open the first nine, their number shown on them. #}
+        {% set digits = crud_keyboard('tab_digits') %}
+        <div class="crud-tabs" data-controller="tabs"{% if digits %} data-tabs-digits-value="true"{% endif %}>
+            <div class="nav nav-tabs mb-3 crud-tab-list" role="tablist"{{ crud_attrs(crud_focus_zone('[role=tab][aria-selected=true]')) }}>
                 {% for tab in tabs %}
                     {% set active = layout.isActive(tab) %}
                     {% set errors = layout.errors(tab) %}
@@ -40,12 +42,13 @@
                     <button type="button" role="tab" id="{{ layout.domId(tab) }}-tab"
                         class="nav-link d-flex align-items-center gap-2{{ active ? ' active' }}{{ errors ? ' text-danger' }}"
                         aria-controls="{{ layout.domId(tab) }}" aria-selected="{{ active ? 'true' : 'false' }}"{{ active ? '' : ' tabindex="-1"' }}
-                                                data-tabs-target="tab" data-action="tabs#select keydown->tabs#walk" data-tabs-name-param="{{ tab.name }}"
+                                                data-tabs-target="tab" data-action="tabs#select keydown->tabs#walk" data-tabs-name-param="{{ tab.name }}"{% if digits and loop.index <= 9 %} aria-keyshortcuts="{{ loop.index }}"{% endif %}
                     >
                         {% if tab.icon %}{{ crud_icon(tab.icon) }}{% endif %}
                         <span>{{ layout.label(tab)|trans }}</span>
                         {% if badge is not null %}<span class="badge rounded-pill text-bg-secondary">{{ badge }}</span>{% endif %}
                         {% if errors %}<span class="badge rounded-pill text-bg-danger" title="{{ 'crud.layout.errors'|trans({count: errors}, 'byfareska_crud') }}">{{ errors }}</span>{% endif %}
+                        {% if digits and loop.index <= 9 %}<twig:Ui:Shortcut :key="loop.index" :mod="false" aria-hidden="true" />{% endif %}
                     </button>
                 {% endfor %}
             </div>

@@ -92,9 +92,11 @@ final class ProductList extends CrudList
 Its template may extend the theme's and change one block (see [panels.md](panels.md#themes)): a part of the list
 (`list_search`, `list_sort_button`, `list_primary_link`, `list_preview_footer`...) without the rest of it. The panel
 around its rows and its preview drawer take the attributes `card:*` and `preview:*` of the component (the title row of
-a form `head:*`), its look the class tokens of the theme (`crud_class()`, [panels.md](panels.md#class-tokens)). The
-pages give the component more attributes of a theme's choice - `list_attributes`, `form_attributes` and
-`head_attributes`, set in a template extending `crud/list.html.twig` or `crud/form.html.twig`.
+a form `head:*`), its look the class tokens of the theme (`crud_class()`, [panels.md](panels.md#class-tokens)), its
+keys the shortcuts of `byfareska_crud.keyboard` (`crud_hotkey()`, `crud_shortcut()`,
+[panels.md](panels.md#keyboard)). The pages give the component more attributes of a theme's choice -
+`list_attributes`, `form_attributes` and `head_attributes`, set in a template extending `crud/list.html.twig` or
+`crud/form.html.twig`.
 
 The `id` of a live action is whatever the browser sends: unlike the props, live action arguments aren't signed. Look
 the record up through `RecordChanges` (or `CrudRecords::read()`), which keep to the scopes of the resource and ask its

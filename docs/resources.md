@@ -146,6 +146,10 @@ Every record gets details, edit and delete. Add more with `actions:`:
   too, and it is not offered to a user whose `roles` (or a `refusing()`) take `update` away. Give `update: false` to
   an action people who may not edit may do.
 - `tone: ActionTone::Info` colours it.
+- With `byfareska_crud.keyboard` enabled it has the key of its name in `keyboard.actions` (`details: d`, `edit: e`,
+  `delete: delete`; `archive: a` for yours), pressed on its row of a list or on the pages of the record. A
+  `RecordActionHandler` of yours may give its button one of its own: `new ActionButton(..., key: 'p')`. See
+  [configuration.md](configuration.md#keyboard-keyboard).
 - Its label is `crud.<resource>.action.<name>`.
 - The values of `fieldParameters`, like the ids of records, are record data that goes into URLs. The router encodes
   `?`, `#` and `..`, but not `/`, and in production (`strict_requirements: null`) it doesn't check requirements: a

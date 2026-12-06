@@ -51,4 +51,7 @@ return [
     'pagination' => 'pagination pagination-sm mb-0',
     'pagination.link' => 'page-link',
     'pagination.current' => 'active',
+    // The hint of a keyboard shortcut (Ui:Shortcut), on a button; from "md" up (a keyboard).
+    'shortcut' => 'd-none d-md-inline-block ms-1 px-1 border rounded font-monospace small fw-normal lh-sm '
+        . 'bg-transparent text-reset opacity-75',
 ];

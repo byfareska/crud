@@ -243,6 +243,7 @@ templates. A token no theme has is an error.
 | `sort`, `sort.active` | the heading of a column to sort by, and of the one sorted by |
 | `loading`, `loading.preview` | what fades while the rows or the library load, and the preview of a record |
 | `pagination`, `pagination.link`, `pagination.current` | the pager (Ui:Pagination) |
+| `shortcut` | the hint of a keyboard shortcut (Ui:Shortcut), shown from `md` up |
 
 `crud_loading()` writes the `data-loading` of what is about to change: the classes of `loading` (or of the token it is
 given) and the attribute `data-crud-loading`, while a request is under way - `crud_loading('delay|action(save)')`.
@@ -258,6 +259,8 @@ What a stylesheet, a test or a theme of yours finds the parts of the panel by, t
 | `crud-filler`, `crud-tabs`, `crud-tab-list`, `crud-page-head`, `crud-widget`, `crud-empty` | a filler of a form, the tabs and their bar, the head of a page (Ui:PageHead), a widget (Ui:Widget), Ui:EmptyState |
 | `data-field="<field>"` | a cell and the heading of its column in a list, a value of the details |
 | `data-crud-part="actions"` | the column of the actions of a list |
+| `data-crud-part="page-previous"`, `"page-next"` | the arrows of the pager (Ui:Pagination) |
+| `crud-shortcut` | the hint of a keyboard shortcut (Ui:Shortcut); `crud-shortcut-apple` / `crud-shortcut-other` its ⌘ and Ctrl |
 | `data-crud-loading` | what is about to change, while a request is under way |
 
 The attributes `card:*` of Crud:List and Crud:Form go to the panel around the rows or the fields, the attributes
@@ -270,6 +273,46 @@ added to the theme's:
 
 A text of the bundle in a template of yours names its domain, `{{ 'ui.action.save'|trans({}, 'byfareska_crud') }}`; a
 label that may be the bundle's or yours is `|crud_trans` (see [texts.md](texts.md#keys-either-may-give)).
+
+### Keyboard
+
+With `byfareska_crud.keyboard` enabled (see [configuration.md](configuration.md#keyboard-keyboard)) the templates of
+every theme draw its shortcuts; disabled, they draw the same HTML as without it. A template of yours does the same
+with:
+
+| Function | |
+| --- | --- |
+| `crud_hotkey(shortcut, attributes)` | the attributes given, plus those of the `hotkey` controller: `data-controller` (added to), `data-hotkey-key-value`, `aria-keyshortcuts`; the key clicks the element, focuses a field, opens and closes a dialog |
+| `crud_shortcut(shortcut, attributes)` | its hint, `Ui:Shortcut`, hidden from assistive technologies; nothing when it is off |
+| `crud_keys(shortcut)` | the `KeyShortcut`, or null: `keys`, `aria()`, `key()`, `mod()`, `label()` (plain text, for a tooltip) |
+| `crud_row_key(button)` | `data-row-key` and `aria-keyshortcuts` of an action of a row, while `rows` is on |
+| `crud_focus_zone(entry, items)` | `data-focus-zone` (selectors where the focus goes into the part, the first that finds something) and `data-focus-zone-items` (what ↑ / ↓ walk), while `zones` is on |
+| `crud_keyboard(part)` | whether the layer is on, or a part of it: `tab_digits`, `rows`, `zones` |
+
+A shortcut is the name of one (`'save'`, or one of yours in `keyboard.shortcuts`) or an action of a record
+(`ActionButton`: its own `key`, else that of its name in `keyboard.actions`).
+
+```twig
+<a href="{{ path('app_export') }}"{{ crud_attrs(crud_hotkey('export')) }}>Export{{ crud_shortcut('export') }}</a>
+<twig:Ui:Shortcut key="K" />                 {# ⌘K / Ctrl K #}
+<twig:Ui:Shortcut key="Esc" :mod="false" />
+```
+
+`Ui:Shortcut` shows ⌘ on Apple devices and Ctrl elsewhere: the script before the first paint
+(`panel/base.html.twig`) sets `data-platform="apple"` on `<html>`, and the theme's stylesheet
+(`assets/styles/panel.<theme>.css`) hides the other one. Where the bundle uses them:
+
+| Template | |
+| --- | --- |
+| `components/Crud/Form.html.twig` | `save` on the save button, `back` on the way out |
+| `crud/list.html.twig`, `crud/show.html.twig`, `crud/record.html.twig` | `new`, `back` |
+| `components/Crud/List.html.twig` | `search` on the first search field, `clear_filters`; with `rows` the root has the `row-keys` controller, the rows `tabindex="-1"`, `list_primary_link` `data-row-key="enter"`; with `zones` the list is a zone |
+| `crud/actions.html.twig` | `crud_row_key()` in `action_row` and `action_menu` (with the hint), `crud_hotkey()` in `action_bar` |
+| `crud/layout.html.twig` | `layout_tabs`: `data-tabs-digits-value`, `aria-keyshortcuts` and the hint on the first nine tabs; the tab bar is a zone |
+| `components/Ui/Pagination.html.twig` | `page_previous`, `page_next`, said in the tooltips |
+| `panel/dashboard.html.twig` | `dashboard_add`, `dashboard_edit`, `dashboard_done` |
+| `components/Panel/CommandPaletteModal.html.twig`, `components/Panel/Topbar.html.twig` | `palette` on the dialog, said by its triggers and shown on the wide one |
+| `components/Panel/Sidebar.html.twig`, `components/Ui/PageHead.html.twig`, `panel/base.html.twig` | the zones of the menu and the title row; `<body>` has the `focus-zones` controller |
 
 ## Icons
 

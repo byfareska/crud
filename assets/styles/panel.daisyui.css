@@ -14,3 +14,10 @@
 @import './calendar.css';
 @import '../vendor/tom-select/tom-select.default.css';
 @import './tom-select.daisyui.css';
+
+/* The hint of a keyboard shortcut (Ui:Shortcut): ⌘ on Apple devices (data-platform="apple" on <html>), Ctrl elsewhere. */
+.crud-shortcut-apple { display: none; }
+[data-platform="apple"] .crud-shortcut-apple { display: inline; }
+[data-platform="apple"] .crud-shortcut-other { display: none; }
+/* A row of a list with the focus (byfareska_crud.keyboard "rows"). */
+.crud-list tbody tr[tabindex]:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }

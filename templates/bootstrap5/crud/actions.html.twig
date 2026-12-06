@@ -4,18 +4,21 @@
     Its colour is button.tone (ActionTone: a colour of Bootstrap) - adding green, editing yellow, deleting red...
     The rest of its classes are the theme's tokens (crud_class()): button.icon, button.menu_item, button and
     button.outline.
+    With byfareska_crud.keyboard enabled a button has its key (ActionButton::$key, else that of its name in
+    keyboard.actions): pressed on its row in a list (crud_row_key(), the row-keys controller) or on the page
+    (crud_hotkey() of the buttons of a record), its hint shown (crud_shortcut()).
 #}
 {# A button of a row of the list, showing its icon. #}
 {% block action_row %}
-    <{{ button.tag }} class="{{ crud_class('button.icon', 'btn-outline-' ~ button.tone.value) }}"{{ crud_attrs(button.attributes) }} title="{{ button.label|crud_trans }}" aria-label="{{ button.label|crud_trans }}">{{ crud_icon(button.icon) }}</{{ button.tag }}>
+    <{{ button.tag }} class="{{ crud_class('button.icon', 'btn-outline-' ~ button.tone.value) }}"{{ crud_attrs(button.attributes|merge(crud_row_key(button))) }} title="{{ button.label|crud_trans }}" aria-label="{{ button.label|crud_trans }}">{{ crud_icon(button.icon) }}</{{ button.tag }}>
 {% endblock %}
 
 {# An item of the menu of a row: its icon in its colour, its text red only when it destroys. #}
 {% block action_menu %}
-    <{{ button.tag }} class="{{ crud_class('button.menu_item', 'd-flex align-items-center gap-2' ~ (button.danger ? ' text-danger')) }}"{{ crud_attrs(button.attributes) }}>{{ crud_icon(button.icon, button.tone.value == 'secondary' ? '' : 'text-' ~ button.tone.value) }}<span class="flex-grow-1">{{ button.label|crud_trans }}</span></{{ button.tag }}>
+    <{{ button.tag }} class="{{ crud_class('button.menu_item', 'd-flex align-items-center gap-2' ~ (button.danger ? ' text-danger')) }}"{{ crud_attrs(button.attributes|merge(crud_row_key(button))) }}>{{ crud_icon(button.icon, button.tone.value == 'secondary' ? '' : 'text-' ~ button.tone.value) }}<span class="flex-grow-1">{{ button.label|crud_trans }}</span>{% if crud_row_key(button) %}{{ crud_shortcut(button) }}{% endif %}</{{ button.tag }}>
 {% endblock %}
 
 {# A button among those of a record: the details page, the edit form, the preview drawer. The main one is filled. #}
 {% block action_bar %}
-    <{{ button.tag }} class="{{ crud_class(button.primary ? 'button' : 'button.outline', (button.primary ? 'btn-' : 'btn-outline-') ~ button.tone.value) }}"{{ crud_attrs(button.attributes) }}>{{ crud_icon(button.icon, 'me-1') }} {{ button.label|crud_trans }}</{{ button.tag }}>
+    <{{ button.tag }} class="{{ crud_class(button.primary ? 'button' : 'button.outline', (button.primary ? 'btn-' : 'btn-outline-') ~ button.tone.value) }}"{{ crud_attrs(crud_hotkey(button, button.attributes)) }}>{{ crud_icon(button.icon, 'me-1') }} {{ button.label|crud_trans }}{{ crud_shortcut(button) }}</{{ button.tag }}>
 {% endblock %}

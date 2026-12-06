@@ -9,6 +9,7 @@
     application, or the template of a form of a resource's own (CrudForm), extends this one and changes one of them.
     The title row (form_head) is drawn here, not by the page, so the save buttons in it (form_actions) are part of the
     component; they reach the form by its id.
+    With byfareska_crud.keyboard enabled "save" has its shortcut (Ctrl + S) and the way out "back" (Esc), shown on them.
 
     Its root is marked crud-form, in every theme. The attributes "card:*" of the component go to the panel around the
     fields, "head:*" to its title row (Ui:PageHead, of which they may set a prop):
@@ -31,7 +32,7 @@
     {% for button in this.saveButtons %}
         <button class="{{ crud_class('button.primary_outline') }}" type="button" data-action="live#action:prevent" data-live-action-param="files|save" data-live-then-param="{{ button.name }}" data-loading="addAttribute(disabled)">{{ button.label|crud_trans }}</button>
     {% endfor %}
-    <button class="{{ crud_class('button.primary') }}" type="submit" form="{{ form_id }}" data-loading="addAttribute(disabled)">{{ crud_icon('check-lg', 'me-1') }} {{ 'ui.action.save'|trans({}, 'byfareska_crud') }}</button>
+    <button class="{{ crud_class('button.primary') }}" type="submit" form="{{ form_id }}" data-loading="addAttribute(disabled)"{{ crud_attrs(crud_hotkey('save')) }}>{{ crud_icon('check-lg', 'me-1') }} {{ 'ui.action.save'|trans({}, 'byfareska_crud') }}{{ crud_shortcut('save') }}</button>
     {% endblock %}
 {% endset %}
 <div {{ attributes.defaults({'data-controller': 'focus-first show-if', class: 'crud-form'}) }}>
@@ -42,7 +43,7 @@
         <twig:block name="actions">
             {# One's own record (AsCrud::$own) has no list: the way out is its details, below. #}
             {% if not (crud.own and crud.can(operation.Read)) %}
-                <a class="{{ crud_class('button.secondary') }}" href="{{ crud_return_url(crud, id) }}">{{ crud_icon('arrow-left', 'me-1') }} {{ crud.own ? 'ui.action.cancel'|trans({}, 'byfareska_crud') : 'crud.action.list'|trans({}, 'byfareska_crud') }}</a>
+                <a class="{{ crud_class('button.secondary') }}" href="{{ crud_return_url(crud, id) }}"{{ crud_attrs(crud_hotkey('back')) }}>{{ crud_icon('arrow-left', 'me-1') }} {{ crud.own ? 'ui.action.cancel'|trans({}, 'byfareska_crud') : 'crud.action.list'|trans({}, 'byfareska_crud') }}{{ crud_shortcut('back') }}</a>
             {% endif %}
             {# What can be done with the record - see RecordAction: its details, deleting it... #}
             {% for action in actions %}

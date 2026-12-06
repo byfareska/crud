@@ -5,6 +5,8 @@
     field opening the command palette; "palette_trigger_small" its button on a small screen), "actions" (before the
     way to the other panels), "menu_toggle" (the button of the menu, on a small screen).
 #}
+{# The shortcut of the command palette (byfareska_crud.keyboard), said by its triggers and shown on the wide one. #}
+{% set paletteKeys = crud_keys('palette') %}
 {% set home = panel_scope().homeRoute %}
 <header {{ attributes.defaults({class: 'navbar sticky-top bg-dark flex-nowrap p-0 shadow-sm', 'data-bs-theme': 'dark'}) }}>
     {% block brand %}
@@ -18,9 +20,10 @@
         {# Looks like the search field of the bar; opens the command palette. #}
         {% block palette_trigger %}
         <div class="d-none d-md-flex flex-grow-1 px-3">
-            <button class="btn btn-sm w-100 d-flex align-items-center gap-2 border border-secondary-subtle text-body-secondary text-start" type="button" data-bs-toggle="modal" data-bs-target="#command-palette" aria-label="{{ 'panel.topbar.open_palette'|trans({}, 'byfareska_crud') }}">
+            <button class="btn btn-sm w-100 d-flex align-items-center gap-2 border border-secondary-subtle text-body-secondary text-start" type="button" data-bs-toggle="modal" data-bs-target="#command-palette" aria-label="{{ 'panel.topbar.open_palette'|trans({}, 'byfareska_crud') }}"{% if paletteKeys %} aria-keyshortcuts="{{ paletteKeys.aria }}"{% endif %}>
                 {{ crud_icon('search') }}
                 <span class="flex-grow-1 text-truncate">{{ 'panel.topbar.search'|trans({}, 'byfareska_crud') }}</span>
+                {{ crud_shortcut('palette') }}
             </button>
         </div>
         {% endblock %}
@@ -28,7 +31,7 @@
     <div class="navbar-nav flex-row align-items-center gap-1 px-2 ms-auto">
         {% if palette %}
             {% block palette_trigger_small %}
-            <button class="btn btn-link nav-link px-2 py-2 d-md-none" type="button" data-bs-toggle="modal" data-bs-target="#command-palette" aria-label="{{ 'panel.topbar.open_palette'|trans({}, 'byfareska_crud') }}">{{ crud_icon('search') }}</button>
+            <button class="btn btn-link nav-link px-2 py-2 d-md-none" type="button" data-bs-toggle="modal" data-bs-target="#command-palette" aria-label="{{ 'panel.topbar.open_palette'|trans({}, 'byfareska_crud') }}"{% if paletteKeys %} aria-keyshortcuts="{{ paletteKeys.aria }}"{% endif %}>{{ crud_icon('search') }}</button>
             {% endblock %}
         {% endif %}
         {% block actions %}{% endblock %}

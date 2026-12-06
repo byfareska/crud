@@ -30,6 +30,8 @@ final readonly class ActionButton
      * @param string|null $resource the resource of the record, by name: its theme and its blocks draw the button
      *     first (crud_<resource>_action_<name>_<place>) - set by RecordActions
      * @param ActionTone|null $tone the colour of the button, by what it does (see $tone)
+     * @param string|null $key its keyboard shortcut ("p", "mod+p", see KeyShortcut), while byfareska_crud.keyboard is
+     *     enabled; null = that of its name in byfareska_crud.keyboard.actions (details: d, edit: e, delete: delete)
      */
     public function __construct(
         public string $name,
@@ -44,6 +46,7 @@ final readonly class ActionButton
         public array $props = [],
         public ?string $resource = null,
         ?ActionTone $tone = null,
+        public ?string $key = null,
     ) {
         $this->tone = $tone ?? ($danger ? ActionTone::Danger : ActionTone::Secondary);
     }
@@ -64,6 +67,7 @@ final readonly class ActionButton
             $this->props,
             $resource,
             $this->tone,
+            $this->key,
         );
     }
 

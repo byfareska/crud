@@ -5,26 +5,29 @@
     error, looking info, the main thing primary, anything else neutral. The classes are written out whole: Tailwind
     finds only those it sees here. The rest of its classes are the theme's tokens (crud_class()): button.icon,
     button.menu_item, button and button.outline.
+    With byfareska_crud.keyboard enabled a button has its key (ActionButton::$key, else that of its name in
+    keyboard.actions): pressed on its row in a list (crud_row_key(), the row-keys controller) or on the page
+    (crud_hotkey() of the buttons of a record), its hint shown (crud_shortcut()).
 #}
 
 {# A button of a row of the list, showing its icon: outlined in its colour. #}
 {% block action_row %}
     {% set tones = {primary: 'btn-primary', secondary: '', success: 'btn-success', warning: 'btn-warning', danger: 'btn-error', info: 'btn-info'} %}
-    <{{ button.tag }} class="{{ crud_class('button.icon', tones[button.tone.value]) }}"{{ crud_attrs(button.attributes) }} title="{{ button.label|crud_trans }}" aria-label="{{ button.label|crud_trans }}">{{ crud_icon(button.icon) }}</{{ button.tag }}>
+    <{{ button.tag }} class="{{ crud_class('button.icon', tones[button.tone.value]) }}"{{ crud_attrs(button.attributes|merge(crud_row_key(button))) }} title="{{ button.label|crud_trans }}" aria-label="{{ button.label|crud_trans }}">{{ crud_icon(button.icon) }}</{{ button.tag }}>
 {% endblock %}
 
 {# An item of the menu of a row: its icon in its colour, its text red only when it destroys. #}
 {% block action_menu %}
     {% set tones = {primary: 'text-primary', secondary: '', success: 'text-success', warning: 'text-warning', danger: 'text-error', info: 'text-info'} %}
-    <{{ button.tag }} class="{{ crud_class('button.menu_item', button.danger ? 'text-error') }}"{{ crud_attrs(button.attributes) }}>{{ crud_icon(button.icon, tones[button.tone.value]) }}<span class="flex-1">{{ button.label|crud_trans }}</span></{{ button.tag }}>
+    <{{ button.tag }} class="{{ crud_class('button.menu_item', button.danger ? 'text-error') }}"{{ crud_attrs(button.attributes|merge(crud_row_key(button))) }}>{{ crud_icon(button.icon, tones[button.tone.value]) }}<span class="flex-1">{{ button.label|crud_trans }}</span>{% if crud_row_key(button) %}{{ crud_shortcut(button) }}{% endif %}</{{ button.tag }}>
 {% endblock %}
 
 {# A button among those of a record: the details page, the edit form, the preview drawer. The main one is filled. #}
 {% block action_bar %}
     {% set tones = {primary: 'btn-primary', secondary: 'btn-neutral', success: 'btn-success', warning: 'btn-warning', danger: 'btn-error', info: 'btn-info'} %}
     {% if button.primary %}
-        <{{ button.tag }} class="{{ crud_class('button', tones[button.tone.value]) }}"{{ crud_attrs(button.attributes) }}>{{ crud_icon(button.icon) }} {{ button.label|crud_trans }}</{{ button.tag }}>
+        <{{ button.tag }} class="{{ crud_class('button', tones[button.tone.value]) }}"{{ crud_attrs(crud_hotkey(button, button.attributes)) }}>{{ crud_icon(button.icon) }} {{ button.label|crud_trans }}{{ crud_shortcut(button) }}</{{ button.tag }}>
     {% else %}
-        <{{ button.tag }} class="{{ crud_class('button.outline', button.tone.value == 'secondary' ? '' : 'btn-outline ' ~ tones[button.tone.value]) }}"{{ crud_attrs(button.attributes) }}>{{ crud_icon(button.icon) }} {{ button.label|crud_trans }}</{{ button.tag }}>
+        <{{ button.tag }} class="{{ crud_class('button.outline', button.tone.value == 'secondary' ? '' : 'btn-outline ' ~ tones[button.tone.value]) }}"{{ crud_attrs(crud_hotkey(button, button.attributes)) }}>{{ crud_icon(button.icon) }} {{ button.label|crud_trans }}{{ crud_shortcut(button) }}</{{ button.tag }}>
     {% endif %}
 {% endblock %}

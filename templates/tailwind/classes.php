@@ -69,4 +69,7 @@ return [
         . 'ring-inset dark:ring-white/10 hover:bg-gray-50 disabled:pointer-events-none disabled:opacity-40 '
         . 'dark:hover:bg-white/5',
     'pagination.current' => 'z-10 bg-indigo-600 font-semibold text-white ring-indigo-600 hover:bg-indigo-600',
+    // The hint of a keyboard shortcut (Ui:Shortcut), on a button; from "md" up (a keyboard).
+    'shortcut' => 'ms-1.5 hidden rounded border border-current px-1 font-mono text-xs leading-4 font-normal '
+        . 'opacity-60 md:inline-block',
 ];

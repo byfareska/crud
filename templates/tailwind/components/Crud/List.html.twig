@@ -14,6 +14,10 @@
     column), the column of the actions data-crud-part="actions". The attributes "card:*" of the component go to the
     panel of the list, "preview:*" to the preview: {{ component('Crud:List', {resource: 'product', 'card:class': 'x'}) }}.
 
+    With byfareska_crud.keyboard enabled the first search field has its shortcut ("search": / or Ctrl + /), "clear
+    filters" its own (Esc); with its part "rows" the rows take the focus (row-keys controller): ↑ / ↓ between them, Enter
+    the way to the record (data-row-key="enter"), the keys of the actions of the row, ← / → the pages.
+
     Its parts are blocks - list_toolbar (list_search, list_clear_filters), list_filters, list_above_rows,
     list_bulk_bar, list_table (list_columns, list_sort_button, list_row, list_cell, list_primary_link,
     list_row_actions, list_empty), list_footer, list_preview (list_preview_placeholder, list_preview_footer,
@@ -48,7 +52,12 @@
 {% set tableLoading = crud_loading([tableLoading, 'delay|action(bulk)', 'delay|action(delete)', 'delay|action(clearFilters)', 'delay|action(sortBy)']) %}
 {% set sortable = this.sortable %}
 {% set sorting = this.sorting %}
-<div {{ attributes.defaults({class: 'crud-list'}) }}>
+{# The keyboard (byfareska_crud.keyboard): "rows" - the rows take the focus and the keys of their actions (row-keys
+   controller); "zones" - the list is a part of the page Ctrl + ← / → go to. #}
+{% set rowKeys = crud_keyboard('rows') %}
+<div {{ attributes.defaults({class: 'crud-list'}
+    |merge(rowKeys ? {'data-controller': 'row-keys', 'data-action': 'keydown->row-keys#press focusin->row-keys#remember overlay:hidden@document->row-keys#restore'} : {})
+    |merge(crud_focus_zone(rowKeys ? 'tbody tr, input' : 'input, button, a[href]', rowKeys ? 'tbody tr' : null))) }}>
     {% set inViewFields = this.inViewFields %}
     {% set panelFields = this.panelFields %}
     {% set filtersShown = panelFields is not empty and this.filtersShown %}
@@ -69,12 +78,13 @@
                     <div class="{{ crud_class('search') }}"{% if invalid %} title="{{ field.vars.errors|map(error => error.message)|join(' ') }}"{% endif %}>
                         {{ crud_icon('search', 'pointer-events-none absolute top-1/2 start-2.5 -translate-y-1/2 text-sm text-gray-400') }}
                         {# The value as typed, not as the form normalised it (trimmed) - see CrudList::completeFilters(). #}
-                        {{ form_widget(field, {value: this.filters[field.vars.name] ?? field.vars.value, attr: field.vars.attr|merge({
+                        {{ form_widget(field, {value: this.filters[field.vars.name] ?? field.vars.value, attr: (loop.first ? crud_hotkey('search', field.vars.attr) : field.vars.attr)|merge({
                             class: 'block w-full rounded-lg bg-white px-3 py-1.5 text-sm text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 dark:bg-white/5 dark:text-white dark:outline-white/10 ps-8' ~ (invalid ? ' outline-red-500 dark:outline-red-400'),
                             placeholder: t('crud.search', {}, 'byfareska_crud'),
                             'aria-label': label,
                             'data-model': 'debounce(250)|filters.' ~ field.vars.name,
                         })}) }}
+                        {% if loop.first %}{{ crud_shortcut('search', {class: 'pointer-events-none absolute top-1/2 end-2 -translate-y-1/2'}) }}{% endif %}
                     </div>
                     {% endblock %}
                 {% endfor %}
@@ -87,7 +97,7 @@
                 {# Without a filter it is gone: it gets "clear_filters_idle" ({hidden: true, disabled: true}), which a
                    template extending this one sets to keep it in view, disabled ({disabled: true}). #}
                 {% block list_clear_filters %}
-                <button class="{{ crud_class('toolbar.button') }}" type="button" data-action="live#action" data-live-action-param="clearFilters"{{ this.filtered ? '' : crud_attrs(clear_filters_idle ?? {hidden: true, disabled: true}) }}>{{ crud_icon('x-lg') }} {{ 'crud.clear_filters'|trans({}, 'byfareska_crud') }}</button>
+                <button class="{{ crud_class('toolbar.button') }}" type="button" data-action="live#action" data-live-action-param="clearFilters"{{ this.filtered ? '' : crud_attrs(clear_filters_idle ?? {hidden: true, disabled: true}) }}{{ crud_attrs(crud_hotkey('clear_filters')) }}>{{ crud_icon('x-lg') }} {{ 'crud.clear_filters'|trans({}, 'byfareska_crud') }}{{ crud_shortcut('clear_filters') }}</button>
                 {% endblock %}
             </div>
         </div>
@@ -174,7 +184,7 @@
                         {# The row of a record: "item", "id". #}
                         {% block list_row %}
                         {% set row = this.rowAttributes(item, result) %}
-                        <tr id="{{ crud.name }}-{{ id }}" class="hover:bg-gray-50 dark:hover:bg-white/5{{ row.class is defined ? ' ' ~ row.class }}"{{ crud_attrs(row|filter((value, name) => name != 'class')) }}>
+                        <tr id="{{ crud.name }}-{{ id }}" class="hover:bg-gray-50 dark:hover:bg-white/5{{ row.class is defined ? ' ' ~ row.class }}"{{ crud_attrs((rowKeys ? {tabindex: '-1'} : {})|merge(row|filter((value, name) => name != 'class'))) }}>
                             {% if selectable %}
                                 <td class="w-px px-4 py-2.5"><input class="size-4 accent-indigo-600" type="checkbox" value="{{ id }}" aria-label="{{ 'crud.select'|trans({}, 'byfareska_crud') }}"{{ this.allMatching or id in this.selected ? ' checked' }}{{ this.allMatching ? ' disabled' }} data-model="selected[]"></td>
                             {% endif %}
@@ -192,9 +202,9 @@
                                         {% block list_primary_link %}
                                         {% if link == 'preview' %}
                                             {# The keyboard's way to the preview: its click is handled by the cell. #}
-                                            <button class="text-start font-semibold hover:text-indigo-600 dark:hover:text-indigo-400" type="button">{{ printed }}</button>
+                                            <button class="text-start font-semibold hover:text-indigo-600 dark:hover:text-indigo-400" type="button"{% if rowKeys %} data-row-key="enter"{% endif %}>{{ printed }}</button>
                                         {% else %}
-                                            <a class="font-semibold hover:text-indigo-600 dark:hover:text-indigo-400" href="{{ path(crud.route(link), {id: id}) }}">{{ printed }}</a>
+                                            <a class="font-semibold hover:text-indigo-600 dark:hover:text-indigo-400" href="{{ path(crud.route(link), {id: id}) }}"{% if rowKeys %} data-row-key="enter"{% endif %}>{{ printed }}</a>
                                         {% endif %}
                                         {% endblock %}
                                     {% else %}

@@ -54,9 +54,61 @@ byfareska_crud:
         day_bucket: ~        # postgresql | mysql | sqlite | a service id; default from the Doctrine platform
         stored_timezone: UTC # the zone date columns are stored in; ~ for PostgreSQL timestamptz
 
+    keyboard:                # off until enabled, see below and panels.md#keyboard
+        enabled: false
+        shortcuts: {}        # over the bundle's, by name: { save: mod+enter, palette: ~ }; ~ leaves one out
+        actions: {}          # keys of the actions of a record, over { details: d, edit: e, delete: delete }
+        tab_digits: true     # 1-9 open the tabs of a form or of the details
+        rows: true           # the rows of a list take the focus and the keys of their actions
+        zones: false         # Ctrl + ← / → between the menu, the head of the page, the list and the tabs
+
     # files: ...             # off until configured, see files.md
     # rich_text: ...         # see files.md
 ```
+
+## Keyboard (`keyboard`)
+
+With `enabled: true` the buttons of the pages have shortcuts, shown on them (a hint, `Ui:Shortcut`) and said to
+assistive technologies (`aria-keyshortcuts`):
+
+| Shortcut | Default | |
+| --- | --- | --- |
+| `save` | `mod+s` | save, in the add and edit forms |
+| `back` | `escape` | the way back, in a form and on the pages of a record |
+| `new` | `n` | "new", on the list |
+| `search` | `/ mod+/` | the search field of the list (the focus goes there) |
+| `clear_filters` | `escape` | "clear filters", on the list |
+| `palette` | `mod+k` | opens and closes the command palette |
+| `page_previous`, `page_next` | `arrowleft`, `arrowright` | the pages of a list (said in the tooltips of the arrows) |
+| `dashboard_add`, `dashboard_edit`, `dashboard_done` | `n`, `e`, `escape` | the buttons of a dashboard |
+
+A shortcut is the `key` of the keyboard event in lower case (`e`, `/`, `escape`, `delete`, `arrowleft`, `f2`,
+`space`), with `mod+` in front for Ctrl (⌘ on Apple devices), `alt+`, `shift+`; several ways to press it are
+separated by a space (`/ mod+/`). One that is none (`ctrl+s`, `esc`) is refused when the container is built. A name of
+your own is a shortcut for your own templates (`crud_hotkey('export')`).
+
+`actions` are the keys of the actions of a record by the name of the action (`details: d`, `edit: e`,
+`delete: delete`, `archive: a` for one of yours): on a row of a list and in its menu, and among the buttons of a
+record (the details page, the form, the preview drawer). A button made in code may name its own (`ActionButton`
+`key:`).
+
+A key without Ctrl / ⌘ does nothing while something is typed into a field (Esc only leaves the field), and the keys
+of the page do nothing while a dialog, a drawer or a menu is open over it. A key held down counts once.
+
+The parts, each only while `enabled`:
+
+- `tab_digits` (on): 1-9 open the first nine tabs of a form or of the details, their number shown on them; in a form
+  the focus goes to the first field of the tab.
+- `rows` (on): the rows of a list take the focus. ↑ / ↓ (Home / End) go from row to row, Enter opens the record (its
+  preview, else its details or its form), the keys of `actions` do the actions of the row, ← / → turn the pages. The
+  focus starts on the first row when nothing else has it, and comes back to its row after the preview is closed or a
+  record is deleted.
+- `zones` (off): Ctrl + ← / → move the focus between the parts of a page - the menu, the title row, the list, the tab
+  bar - and ↑ / ↓ along the links of the menu. Off by default: macOS switches desktops on Ctrl + ← / →.
+
+The controllers (`hotkey`, `row-keys`, `focus-zones`, and the digits of `tabs`) are registered with the others
+(`registerControllers()`); a theme of yours draws the same with the Twig functions of
+[panels.md](panels.md#keyboard).
 
 ## Panels (`scopes`)
 

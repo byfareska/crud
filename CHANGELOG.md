@@ -77,6 +77,26 @@
   The HTML of the bundle's themes stays as it was. See [panels.md](docs/panels.md#themes).
 - The value blocks `theme_default` (the colour scheme before any choice: `system`, or `dark`...) and
   `theme_script_extra` (more script before the first paint) of `panel/base.html.twig`.
+- A keyboard layer, `byfareska_crud.keyboard`, off until `enabled: true` (the pages are drawn as before while it is
+  off): shortcuts on the buttons of the pages (`shortcuts`: save `mod+s`, back and clear filters `escape`, new `n`,
+  search `/ mod+/`, the command palette `mod+k`, the pages of a list `arrowleft` / `arrowright`, the buttons of a
+  dashboard `n`, `e`, `escape`), the keys of the actions of a record by their name (`actions`: details `d`, edit `e`,
+  delete `delete`; `ActionButton::$key` for a button of its own), shown on them and said in `aria-keyshortcuts`; and
+  its parts: `tab_digits` (1-9 open the tabs, in the `tabs` controller), `rows` (the rows of a list take the focus,
+  ↑ / ↓, Enter opens the record, the keys of its actions, ← / → the pages: the `row-keys` controller) and `zones` (off:
+  Ctrl + ← / → between the menu, the title row, the list and the tab bar: the `focus-zones` controller). A key
+  without Ctrl / ⌘ does nothing in a field, and no key of the page while a dialog, a drawer or a menu is open over
+  it. See [configuration.md](docs/configuration.md#keyboard-keyboard).
+- The controllers `hotkey` (a key clicks the element, focuses a field, opens and closes a dialog), `row-keys` and
+  `focus-zones`, and `FIELD`, `parseKeys()`, `matchKeys()`, `reachable()` of `@byfareska/crud` for controllers of the
+  application's own (`lib/keyboard.js`).
+- The component `Ui:Shortcut` (`key`, `mod`): the hint of a shortcut, ⌘ on Apple devices and Ctrl elsewhere (the
+  script before the first paint sets `data-platform="apple"`, the rule is in `assets/styles/panel.<theme>.css`), its
+  classes the theme's token `shortcut`. An application's own component `Ui:Shortcut` now collides with it: the
+  container names it, delete or rename yours. The Twig functions `crud_hotkey()`, `crud_shortcut()`, `crud_keys()`,
+  `crud_row_key()`, `crud_focus_zone()` and `crud_keyboard()` for a theme's own templates; the hooks
+  `data-crud-part="page-previous"` / `"page-next"` on the arrows of the pager. See
+  [panels.md](docs/panels.md#keyboard).
 
 ## v0.4.1
 

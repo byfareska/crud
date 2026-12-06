@@ -1,0 +1,9 @@
+{#
+    The hint of a keyboard shortcut: "⌘K" on Apple devices, "Ctrl K" elsewhere - which of them is shown is decided in CSS
+    from data-platform="apple" on <html> (set before the first paint, panel/base.html.twig; the rule is in the theme's
+    stylesheet, assets/styles/panel.<theme>.css). "key" is what is shown ("K", "Esc", "←"); a key pressed alone is
+    :mod="false". Its classes are the theme's token "shortcut". crud_shortcut(name) draws it for a shortcut of
+    byfareska_crud.keyboard, hidden from assistive technologies: the element it is on says it (aria-keyshortcuts).
+#}
+{% props key, mod = true %}
+<kbd {{ attributes.defaults({class: 'crud-shortcut ' ~ crud_class('shortcut')}) }}>{% if mod %}<span class="crud-shortcut-apple">⌘</span><span class="crud-shortcut-other">Ctrl </span>{% endif %}{{ key }}</kbd>

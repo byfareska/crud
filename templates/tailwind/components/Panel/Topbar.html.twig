@@ -4,6 +4,8 @@
     theme: the name of the panel is in its menu), "start" (before the palette), "palette_trigger" (the field opening
     the command palette), "actions" (before the way to the other panels).
 #}
+{# The shortcut of the command palette (byfareska_crud.keyboard), said by its triggers and shown on the wide one. #}
+{% set paletteKeys = crud_keys('palette') %}
 <header {{ attributes.defaults({class: 'sticky top-0 z-30 flex items-center gap-2 border-b border-gray-200 bg-white/90 px-4 py-2 backdrop-blur dark:border-white/10 dark:bg-gray-900/90'}) }}>
     {% if sidebar %}
         {% block menu_toggle %}
@@ -14,9 +16,10 @@
     {% block start %}{% endblock %}
     {% if palette %}
         {% block palette_trigger %}
-        <button class="flex w-full max-w-xs items-center gap-2 rounded-lg px-3 py-1.5 text-start text-sm text-gray-500 ring-1 ring-gray-300 ring-inset hover:bg-gray-50 dark:text-gray-400 dark:ring-white/10 dark:hover:bg-white/5" type="button" commandfor="command-palette" command="show-modal" aria-label="{{ 'panel.topbar.open_palette'|trans({}, 'byfareska_crud') }}">
+        <button class="flex w-full max-w-xs items-center gap-2 rounded-lg px-3 py-1.5 text-start text-sm text-gray-500 ring-1 ring-gray-300 ring-inset hover:bg-gray-50 dark:text-gray-400 dark:ring-white/10 dark:hover:bg-white/5" type="button" commandfor="command-palette" command="show-modal" aria-label="{{ 'panel.topbar.open_palette'|trans({}, 'byfareska_crud') }}"{% if paletteKeys %} aria-keyshortcuts="{{ paletteKeys.aria }}"{% endif %}>
             {{ crud_icon('search') }}
             <span class="hidden flex-1 sm:inline">{{ 'panel.topbar.search'|trans({}, 'byfareska_crud') }}</span>
+            {{ crud_shortcut('palette') }}
         </button>
         {% endblock %}
     {% endif %}

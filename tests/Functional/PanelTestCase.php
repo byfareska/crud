@@ -26,7 +26,7 @@ use Symfony\Contracts\Service\ResetInterface;
  */
 abstract class PanelTestCase extends TestCase
 {
-    /** @var array<string, TestKernel> by default locale, booted once a class */
+    /** @var array<string, TestKernel> by default locale (and configuration), booted once a class */
     private static array $kernels = [];
 
     private static ?string $cacheRoot = null;
@@ -80,15 +80,19 @@ abstract class PanelTestCase extends TestCase
         return $handler;
     }
 
-    protected function boot(string $defaultLocale = 'pl'): ContainerInterface
+    /**
+     * @param array<string, mixed> $crud more of the configuration of byfareska_crud: a kernel of its own
+     */
+    protected function boot(string $defaultLocale = 'pl', array $crud = []): ContainerInterface
     {
         self::$cacheRoot ??= sys_get_temp_dir() . '/byfareska-crud-functional-' . bin2hex(random_bytes(6));
-        if (!isset(self::$kernels[$defaultLocale])) {
-            $kernel = new TestKernel($defaultLocale, self::$cacheRoot . '/' . $defaultLocale);
+        $name = $defaultLocale . ($crud === [] ? '' : '-' . md5(serialize($crud)));
+        if (!isset(self::$kernels[$name])) {
+            $kernel = new TestKernel($defaultLocale, self::$cacheRoot . '/' . $name, $crud);
             $kernel->boot();
-            self::$kernels[$defaultLocale] = $kernel;
+            self::$kernels[$name] = $kernel;
         }
-        $this->kernel = self::$kernels[$defaultLocale];
+        $this->kernel = self::$kernels[$name];
 
         return $this->container();
     }

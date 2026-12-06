@@ -27,8 +27,14 @@ final class TestKernel extends Kernel
 {
     use MicroKernelTrait;
 
-    public function __construct(private readonly string $defaultLocale, private readonly string $cacheRoot)
-    {
+    /**
+     * @param array<string, mixed> $crud more of the configuration of byfareska_crud, over the one below
+     */
+    public function __construct(
+        private readonly string $defaultLocale,
+        private readonly string $cacheRoot,
+        private readonly array $crud = [],
+    ) {
         parent::__construct('test', false);
     }
 
@@ -95,7 +101,7 @@ final class TestKernel extends Kernel
             ],
         ]);
         $container->extension('twig_component', ['defaults' => [], 'anonymous_template_directory' => 'components/']);
-        $container->extension('byfareska_crud', [
+        $container->extension('byfareska_crud', array_replace_recursive([
             'assets' => 'none',
             // A theme of the application that changes only classes of its parent's (no templates of its own).
             'themes' => [
@@ -115,7 +121,7 @@ final class TestKernel extends Kernel
                 // A panel per shop (/{shop}/partner) nobody may go into: only its addresses are of use.
                 'partner' => ['dashboard' => false, 'role' => 'ROLE_PARTNER'],
             ],
-        ]);
+        ], $this->crud));
 
         // The services of the application, as its config/services.yaml loads them: autoconfigured, no tags by hand.
         $services = $container->services();

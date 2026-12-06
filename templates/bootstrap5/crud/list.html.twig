@@ -34,6 +34,6 @@
         <a class="{{ crud_class('button.secondary', 'd-inline-flex align-items-center gap-1') }}" href="{{ path(crud.route(page.name)) }}">{{ crud_icon(page.icon) }}{{ crud.key('action.' ~ page.name)|trans }}</a>
     {% endfor %}
     {% if crud.can(operation.Create) %}
-        <a class="{{ crud_class('button.success', 'd-inline-flex align-items-center gap-1') }}" href="{{ path(crud.route('new')) }}">{{ crud_icon('plus-lg') }}{{ crud.key('new')|trans }}</a>
+        <a class="{{ crud_class('button.success', 'd-inline-flex align-items-center gap-1') }}" href="{{ path(crud.route('new')) }}"{{ crud_attrs(crud_hotkey('new')) }}>{{ crud_icon('plus-lg') }}{{ crud.key('new')|trans }}{{ crud_shortcut('new') }}</a>
     {% endif %}
 {% endblock %}
