@@ -89,6 +89,10 @@ final class ProductList extends CrudList
 }
 ```
 
+Its template may extend the theme's and change one block (see [panels.md](panels.md#themes)). The panel around its
+rows and its preview drawer take the attributes `card:*` and `preview:*` of the component, its look the class tokens of
+the theme (`crud_class()`, [panels.md](panels.md#class-tokens)).
+
 The `id` of a live action is whatever the browser sends: unlike the props, live action arguments aren't signed. Look
 the record up through `RecordChanges` (or `CrudRecords::read()`), which keep to the scopes of the resource and ask its
 guards, not by the id alone.

@@ -4,7 +4,7 @@
 {% block record_actions %}
     {# One's own record (AsCrud::$own) has no list to go back to. #}
     {% if not crud.own %}
-        <a class="btn btn-sm" href="{{ crud_return_url(crud, id) }}"{{ actions|filter(action => action.primary) is empty ? ' autofocus' }}>{{ crud_icon('arrow-left') }} {{ 'crud.action.list'|trans({}, 'byfareska_crud') }}</a>
+        <a class="{{ crud_class('button.secondary') }}" href="{{ crud_return_url(crud, id) }}"{{ actions|filter(action => action.primary) is empty ? ' autofocus' }}>{{ crud_icon('arrow-left') }} {{ 'crud.action.list'|trans({}, 'byfareska_crud') }}</a>
     {% endif %}
     {# What can be done with the record - see RecordAction; the main one (edit) last. #}
     {% for action in actions|filter(action => not action.primary)|merge(actions|filter(action => action.primary)) %}
@@ -15,9 +15,12 @@
 {% block record_content %}
     {# The tab in view is in the address, so a link (and the way to the edit form and back) keeps it. #}
     {% set record_layout = crud_details_layout(crud, details, false, app.request.query.get('tab')) %}
-    <section class="card card-border mb-6 bg-base-100 p-6 shadow-xs">
-            <twig:Crud:Details :layout="record_layout" />
-        </section>
+    {# The panel of the details: "record_layout" is their layout. #}
+    {% block show_card %}
+    <section class="{{ crud_class('card', crud_class('card.body') ~ ' mb-6') }} crud-show">
+        <twig:Crud:Details :layout="record_layout" />
+    </section>
+    {% endblock %}
 
     {# What else there is to a record - see AsCrudDetailsSection. Each brings its own panel, or nothing; the layout may have placed it already. #}
     {% for section in sections|filter(section => not record_layout.places(section.name)) %}

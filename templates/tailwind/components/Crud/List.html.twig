@@ -7,7 +7,12 @@
     the record is part of the address (?preview=...): a page loaded with one opens the drawer by itself.
     A sortable column heading is a button: a click puts the column first in the order, a click on the first one turns
     it round, the next takes it out.
-    While a request is under way, what is about to change is faded (data-loading).
+    While a request is under way, what is about to change is faded (data-loading): it gets the theme's class "loading"
+    ("loading.preview" for the preview) and the attribute data-crud-loading - crud_loading().
+
+    Its root is marked crud-list, the preview crud-preview; a cell and a heading carry data-field (the field of their
+    column), the column of the actions data-crud-part="actions". The attributes "card:*" of the component go to the
+    panel of the list, "preview:*" to the preview: {{ component('Crud:List', {resource: 'product', 'card:class': 'x'}) }}.
 
     Its parts are blocks - list_toolbar, list_filters, list_above_rows, list_bulk_bar, list_table (list_columns,
     list_row, list_cell, list_row_actions, list_empty), list_footer, list_preview - the same in every theme: a theme of
@@ -34,26 +39,26 @@
         {% set tableLoading = tableLoading ~ '|model(filters.' ~ field.vars.name ~ '.' ~ part ~ ')' %}
     {% endfor %}
 {% endfor %}
-{% set tableLoading = tableLoading ~ '|addClass(opacity-50) delay|action(bulk)|addClass(opacity-50) delay|action(delete)|addClass(opacity-50) delay|action(clearFilters)|addClass(opacity-50) delay|action(sortBy)|addClass(opacity-50)' %}
+{% set tableLoading = crud_loading([tableLoading, 'delay|action(bulk)', 'delay|action(delete)', 'delay|action(clearFilters)', 'delay|action(sortBy)']) %}
 {% set sortable = this.sortable %}
 {% set sorting = this.sorting %}
-<div {{ attributes }}>
+<div {{ attributes.defaults({class: 'crud-list'}) }}>
     {% set inViewFields = this.inViewFields %}
     {% set panelFields = this.panelFields %}
     {% set filtersShown = panelFields is not empty and this.filtersShown %}
     {# The panel of the filters opens in the browser (filters-panel controller). #}
-    <section class="rounded-xl border border-gray-200 bg-white shadow-xs dark:border-white/10 dark:bg-gray-900" data-scroll-anchor data-controller="filters-panel" data-filters-panel-shown-value="{{ filtersShown ? 'true' : 'false' }}" data-filters-panel-open-class="bg-gray-100 text-gray-900 ring-gray-300 dark:bg-white/20 dark:text-white dark:ring-white/20" data-filters-panel-closed-class="bg-white text-gray-900 ring-gray-300 hover:bg-gray-50 dark:bg-white/10 dark:text-white dark:ring-white/10 dark:hover:bg-white/20">
+    <section {{ attributes.nested('card').defaults({class: crud_class('card'), 'data-controller': 'filters-panel'}) }} data-scroll-anchor data-filters-panel-shown-value="{{ filtersShown ? 'true' : 'false' }}" data-filters-panel-open-class="{{ crud_class('toolbar.toggle.open') }}" data-filters-panel-closed-class="{{ crud_class('toolbar.toggle.closed') }}">
         {% set activeFilters = this.activeFilterCount %}
         {# The head of the list: how many there are, the search, the button of the filters. #}
         {% block list_toolbar %}
-        <div class="flex flex-wrap items-center gap-2 border-b border-gray-200 px-4 py-3 dark:border-white/10">
+        <div class="{{ crud_class('toolbar') }}">
             <span class="text-sm text-gray-500 dark:text-gray-400">{{ ((result.more ?? false) ? 'crud.total_more_html' : 'crud.total_html')|trans({count: result.total}, 'byfareska_crud')|raw }}</span>
             <div class="ms-auto flex flex-wrap items-center gap-2">
                 {% for field in this.searchFields %}
                     {% form_theme field with crud_form_themes() %}
                     {% set invalid = field.vars.errors|length > 0 %}
                     {% set label = field.vars.label ? field.vars.label|crud_trans : field.vars.name|humanize %}
-                    <div class="relative w-64"{% if invalid %} title="{{ field.vars.errors|map(error => error.message)|join(' ') }}"{% endif %}>
+                    <div class="{{ crud_class('search') }}"{% if invalid %} title="{{ field.vars.errors|map(error => error.message)|join(' ') }}"{% endif %}>
                         {{ crud_icon('search', 'pointer-events-none absolute top-1/2 start-2.5 -translate-y-1/2 text-sm text-gray-400') }}
                         {# The value as typed, not as the form normalised it (trimmed) - see CrudList::completeFilters(). #}
                         {{ form_widget(field, {value: this.filters[field.vars.name] ?? field.vars.value, attr: field.vars.attr|merge({
@@ -65,13 +70,13 @@
                     </div>
                 {% endfor %}
                 {% if panelFields is not empty %}
-                    <button class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold shadow-xs ring-1 ring-inset disabled:opacity-50 {{ filtersShown ? 'bg-gray-100 text-gray-900 ring-gray-300 dark:bg-white/20 dark:text-white dark:ring-white/20' : 'bg-white text-gray-900 ring-gray-300 hover:bg-gray-50 dark:bg-white/10 dark:text-white dark:ring-white/10 dark:hover:bg-white/20' }}" type="button" aria-expanded="{{ filtersShown ? 'true' : 'false' }}" aria-controls="crud-filters-{{ crud.name }}" data-filters-panel-target="toggle" data-action="filters-panel#toggle">
+                    <button class="{{ crud_class('toolbar.toggle', crud_class(filtersShown ? 'toolbar.toggle.open' : 'toolbar.toggle.closed')) }}" type="button" aria-expanded="{{ filtersShown ? 'true' : 'false' }}" aria-controls="crud-filters-{{ crud.name }}" data-filters-panel-target="toggle" data-action="filters-panel#toggle">
                         {{ crud_icon('funnel') }} {{ (inViewFields is empty ? 'crud.filter.title' : 'crud.filter.more')|trans({}, 'byfareska_crud') }}
-                        {% if activeFilters > 0 %}<span class="rounded-full bg-indigo-600 px-1.5 text-xs text-white">{{ activeFilters }}</span>{% endif %}
+                        {% if activeFilters > 0 %}<span class="{{ crud_class('badge') }}">{{ activeFilters }}</span>{% endif %}
                     </button>
                 {% endif %}
                 {# Without a filter it is gone. #}
-                <button class="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-sm font-semibold text-gray-900 shadow-xs ring-1 ring-gray-300 ring-inset hover:bg-gray-50 disabled:opacity-50 dark:bg-white/10 dark:text-white dark:ring-white/10 dark:hover:bg-white/20" type="button" data-action="live#action" data-live-action-param="clearFilters"{{ this.filtered ? '' : ' hidden disabled' }}>{{ crud_icon('x-lg') }} {{ 'crud.clear_filters'|trans({}, 'byfareska_crud') }}</button>
+                <button class="{{ crud_class('toolbar.button') }}" type="button" data-action="live#action" data-live-action-param="clearFilters"{{ this.filtered ? '' : ' hidden disabled' }}>{{ crud_icon('x-lg') }} {{ 'crud.clear_filters'|trans({}, 'byfareska_crud') }}</button>
             </div>
         </div>
         {% endblock %}
@@ -134,15 +139,15 @@
                             {% if column.field in sortable %}
                                 {% set order = sorting[column.field] ?? null %}
                                 {# aria-sort belongs to one column only: the one the list is ordered by first. #}
-                                <th class="px-4 py-3 font-semibold" aria-sort="{{ order and (order.place ?? 1) == 1 ? (order.descending ? 'descending' : 'ascending') : 'none' }}">
-                                    <button class="inline-flex items-center gap-1 font-semibold whitespace-nowrap {{ order ? 'text-indigo-600 dark:text-indigo-400' : 'hover:text-indigo-600 dark:hover:text-indigo-400' }}" type="button" title="{{ 'crud.sort_tip'|trans({}, 'byfareska_crud') }}" data-action="live#action" data-live-action-param="sortBy" data-live-field-param="{{ column.field }}">{{ column.label|crud_trans }} {{ crud_icon(order ? (order.descending ? 'arrow-down' : 'arrow-up') : 'arrow-down-up opacity-40') }}{% if order and order.place %}<sup>{{ order.place }}</sup>{% endif %}</button>
+                                <th class="px-4 py-3 font-semibold" data-field="{{ column.field }}" aria-sort="{{ order and (order.place ?? 1) == 1 ? (order.descending ? 'descending' : 'ascending') : 'none' }}">
+                                    <button class="{{ crud_class(order ? 'sort.active' : 'sort') }}" type="button" title="{{ 'crud.sort_tip'|trans({}, 'byfareska_crud') }}" data-action="live#action" data-live-action-param="sortBy" data-live-field-param="{{ column.field }}">{{ column.label|crud_trans }} {{ crud_icon(order ? (order.descending ? 'arrow-down' : 'arrow-up') : 'arrow-down-up opacity-40') }}{% if order and order.place %}<sup>{{ order.place }}</sup>{% endif %}</button>
                                 </th>
                             {% else %}
-                                <th class="px-4 py-3 font-semibold whitespace-nowrap">{{ column.label|crud_trans }}</th>
+                                <th class="px-4 py-3 font-semibold whitespace-nowrap" data-field="{{ column.field }}">{{ column.label|crud_trans }}</th>
                             {% endif %}
                         {% endfor %}
                         {% endblock %}
-                        {% if hasActions %}<th class="px-4 py-3"><span class="sr-only">{{ 'crud.actions'|trans({}, 'byfareska_crud') }}</span></th>{% endif %}
+                        {% if hasActions %}<th class="px-4 py-3" data-crud-part="actions"><span class="sr-only">{{ 'crud.actions'|trans({}, 'byfareska_crud') }}</span></th>{% endif %}
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-white/5">
@@ -162,7 +167,7 @@
                                 {# The cell of a column: "column", "value", "item", "id", "loop" (the first leads to the record). #}
                                 {% block list_cell %}
                                 {% set value = item[column.field] ?? null %}
-                                <td class="px-4 py-2.5{{ openPreview is not empty ? ' cursor-pointer' }}"{{ crud_attrs(openPreview) }}>
+                                <td class="px-4 py-2.5{{ openPreview is not empty ? ' cursor-pointer' }}" data-field="{{ column.field }}"{{ crud_attrs(openPreview) }}>
                                     {# Captured, not assigned: an assignment would forget that the output is HTML already. #}
                                     {% set printed %}{{ crud_value(crud, column, value, item, 'list') }}{% endset %}
                                     {% if loop.first and openPreview is not empty %}
@@ -183,14 +188,14 @@
                                 {# Drawn by the theme (@CrudTheme/crud/actions.html.twig) or by an action's own component. #}
                                 {% set rowActions = this.rowActions(item, result) %}
                                 {% set menu = rowActions|filter(action => not action.inline) %}
-                                <td class="w-px px-4 py-2.5 text-end whitespace-nowrap">
+                                <td class="w-px px-4 py-2.5 text-end whitespace-nowrap" data-crud-part="actions">
                                     <div class="inline-flex items-center gap-1">
                                     {% for action in rowActions|filter(action => action.inline) %}
                                         {{ crud_action(action, 'row') }}
                                     {% endfor %}
                                     {% if menu is not empty %}
                                         <details class="inline-block text-start" data-dropdown data-controller="dropdown" data-action="toggle->dropdown#toggle keydown.esc->dropdown#escape">
-                                            <summary class="inline-flex items-center justify-center rounded-lg p-1.5 ring-1 ring-inset ring-gray-300 hover:bg-gray-100 dark:ring-white/15 dark:hover:bg-white/10 cursor-pointer list-none text-gray-500 dark:text-gray-400 [&::-webkit-details-marker]:hidden" aria-label="{{ 'crud.actions'|trans({}, 'byfareska_crud') }}">{{ crud_icon('three-dots') }}</summary>
+                                            <summary class="{{ crud_class('button.icon', 'ring-gray-300 hover:bg-gray-100 dark:ring-white/15 dark:hover:bg-white/10 cursor-pointer list-none text-gray-500 dark:text-gray-400 [&::-webkit-details-marker]:hidden') }}" aria-label="{{ 'crud.actions'|trans({}, 'byfareska_crud') }}">{{ crud_icon('three-dots') }}</summary>
                                             <ul class="z-50 min-w-48 rounded-lg bg-white py-1 shadow-lg ring-1 ring-black/5 dark:bg-gray-800 dark:ring-white/10" data-dropdown-target="menu" data-action="click->dropdown#choose">
                                                 {% for action in menu %}
                                                     <li>{{ crud_action(action, 'menu') }}</li>
@@ -246,7 +251,8 @@
             data-action="crud-preview:close@window->overlay#close overlay:hidden->live#action"
             data-live-action-param="closePreview"
             data-overlay-open-value="{{ preview ? 'true' : 'false' }}"
-            data-loading="action(preview)|addClass(opacity-50)"
+            data-loading="{{ crud_loading('action(preview)', 'loading.preview') }}"
+            {{ ...attributes.nested('preview').defaults({class: 'crud-preview'}).all() }}
         >
             {% if preview %}
                 <twig:Crud:Details :layout="crud_details_layout(crud, preview, true)" />
@@ -254,7 +260,7 @@
                 {# Opened for the first time: the record is still on its way, show where its values will be. #}
                 <div class="animate-pulse">
                     {% for column in crud.details ?: crud.columns %}
-                        <dl class="mb-4"><dt class="text-sm text-gray-500 dark:text-gray-400">{{ column.label|crud_trans }}</dt><dd class="mt-1 h-4 w-1/2 rounded bg-gray-200 dark:bg-white/10"></dd></dl>
+                        <dl class="mb-4 crud-detail" data-field="{{ column.field }}"><dt class="text-sm text-gray-500 dark:text-gray-400">{{ column.label|crud_trans }}</dt><dd class="mt-1 h-4 w-1/2 rounded bg-gray-200 dark:bg-white/10"></dd></dl>
                     {% endfor %}
                 </div>
             {% endif %}
@@ -264,7 +270,7 @@
                 {% for action in previewActions|filter(action => not action.primary)|merge(previewActions|filter(action => action.primary)) %}
                     {{ crud_action(action, 'bar') }}
                 {% endfor %}
-                <button class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-xs ring-1 ring-gray-300 ring-inset hover:bg-gray-50 disabled:opacity-50 dark:bg-white/10 dark:text-white dark:ring-white/10 dark:hover:bg-white/20 ms-auto" type="button" commandfor="{{ drawer }}" command="close">{{ 'ui.action.close'|trans({}, 'byfareska_crud') }}</button>
+                <button class="{{ crud_class('button.secondary', 'ms-auto') }}" type="button" commandfor="{{ drawer }}" command="close">{{ 'ui.action.close'|trans({}, 'byfareska_crud') }}</button>
             </twig:block>
         </twig:Ui:Offcanvas>
     {% endif %}

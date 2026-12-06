@@ -40,6 +40,23 @@
 
 ### Added
 
+- Class tokens of a theme: the classes the templates share (the buttons, the panel of a list, a form and the details,
+  the head of a list, sorting, the pager, what fades while it loads) are `crud_class('<token>', more)`, the bundle's in
+  `templates/<theme>/classes.php`. A theme of the application changes some of them, or adds its own, in
+  `byfareska_crud.themes.<name>.classes`, over its parent's: no template to override for another look of a button.
+  The HTML of the bundle's themes stays as it was, but for the order of some classes and attributes, and the media
+  library of the tailwind and daisyui themes fades as the list does (`opacity-50`, was `opacity-60`). See
+  [panels.md](docs/panels.md#class-tokens).
+- `crud_loading(when, token)`: what is about to change while a request is under way gets the classes of the theme's
+  `loading` (`loading.preview` for the preview of a record) and the attribute `data-crud-loading`, in the list, its
+  preview and the media library; a theme may leave the class out (`loading: ''`) and style `[data-crud-loading]`.
+- Hooks the same in every theme: the classes `crud-list`, `crud-form`, `crud-details`, `crud-show`, `crud-preview`,
+  `crud-detail`, `crud-filler`, `crud-tabs`, `crud-tab-list`, `crud-page-head`, `crud-widget`, `crud-empty`;
+  `data-field="<field>"` on the cells and headings of a list, the values of the details and their placeholders in the
+  preview; `data-crud-part="actions"` on the column of the actions. See [panels.md](docs/panels.md#hooks).
+- The attributes `card:*` of Crud:List and Crud:Form go to the panel around the rows or the fields, `preview:*` of
+  Crud:List to its preview drawer (`{{ component('Crud:List', {resource: 'product', 'card:class': 'my-card'}) }}`).
+- The block `show_card` of `crud/show.html.twig`: the panel of the details of a record, given `record_layout`.
 - The Twig function `crud_form_target(url)` (`PanelExtension::formTarget()`): the action of a form POSTing to an
   address with a query, and the fields of the query.
 - `OptionalText::trans()`: the translation of a key the application does not have to have, null when it has not.

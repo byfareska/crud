@@ -14,10 +14,10 @@
             {% endif %}
             {# Pages of the whole resource (#[AsCrudPage(collection: true)]): an import, a kanban, a report. #}
             {% for page in crud_collection_pages(crud) %}
-                <a class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" href="{{ path(crud.route(page.name)) }}">{{ crud_icon(page.icon) }}{{ crud.key('action.' ~ page.name)|trans }}</a>
+                <a class="{{ crud_class('button.secondary', 'd-inline-flex align-items-center gap-1') }}" href="{{ path(crud.route(page.name)) }}">{{ crud_icon(page.icon) }}{{ crud.key('action.' ~ page.name)|trans }}</a>
             {% endfor %}
             {% if crud.can(operation.Create) %}
-                <a class="btn btn-sm btn-success d-inline-flex align-items-center gap-1" href="{{ path(crud.route('new')) }}">{{ crud_icon('plus-lg') }}{{ crud.key('new')|trans }}</a>
+                <a class="{{ crud_class('button.success', 'd-inline-flex align-items-center gap-1') }}" href="{{ path(crud.route('new')) }}">{{ crud_icon('plus-lg') }}{{ crud.key('new')|trans }}</a>
             {% endif %}
         </twig:block>
     </twig:Ui:PageHead>

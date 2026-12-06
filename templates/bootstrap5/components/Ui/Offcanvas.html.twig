@@ -13,7 +13,7 @@
             <h5 class="offcanvas-title text-truncate" id="{{ id }}-title">{{ title }}</h5>
             {% if subtitle %}<div class="small text-body-secondary">{{ subtitle }}</div>{% endif %}
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{{ 'ui.action.close'|trans({}, 'byfareska_crud') }}"></button>
+        <button type="button" class="{{ crud_class('button.close') }}" data-bs-dismiss="offcanvas" aria-label="{{ 'ui.action.close'|trans({}, 'byfareska_crud') }}"></button>
     </div>
     <div class="offcanvas-body">{% block content %}{% endblock %}</div>
     {% set footer %}{% block footer %}{% endblock %}{% endset %}

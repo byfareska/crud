@@ -2,7 +2,8 @@
     Pager for a live component: every control writes the page number to the parent's `model` LiveProp. Between the
     arrows there are at most seven places: more pages collapse to first / neighbours / last; the last gap is a "jump to
     page" field (not bound with data-model: the component would write the current page into it). Using it scrolls the
-    closest ancestor matching `scrollTo` into view.
+    closest ancestor matching `scrollTo` into view. Its classes are the theme's tokens pagination, pagination.link and
+    pagination.current (crud_class()).
 #}
 {% props page, pageCount, model = 'page', scrollTo = '[data-scroll-anchor]' %}
 {% set gapOnRight = pageCount > 7 and page < pageCount - 3 %}
@@ -16,9 +17,9 @@
     {% set items = [1, 'gap', page - 1, page, page + 1, 'gap', pageCount] %}
 {% endif %}
 {% set cell = 'inline-flex h-8 min-w-8 items-center justify-center px-2 text-sm ring-1 ring-gray-300 ring-inset dark:ring-white/10' %}
-{% set link = cell ~ ' hover:bg-gray-50 disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-white/5' %}
+{% set link = crud_class('pagination.link') %}
 <ul {{ attributes.defaults({
-    class: 'isolate inline-flex -space-x-px',
+    class: crud_class('pagination'),
     'data-controller': 'scroll-to',
     'data-scroll-to-selector-value': scrollTo,
     'data-action': 'click->scroll-to#scroll live-set:set->scroll-to#scroll',
@@ -35,7 +36,7 @@
                     <span class="{{ cell }}">…</span>
                 {% endif %}
             {% else %}
-                <button type="button" class="{{ link }}{{ item == page ? ' z-10 bg-indigo-600 font-semibold text-white ring-indigo-600 hover:bg-indigo-600' }}"{% if item == page %} aria-current="page"{% endif %} data-action="live#update" data-model="{{ model }}" data-value="{{ item }}">{{ item }}</button>
+                <button type="button" class="{{ link }}{{ item == page ? ' ' ~ crud_class('pagination.current') }}"{% if item == page %} aria-current="page"{% endif %} data-action="live#update" data-model="{{ model }}" data-value="{{ item }}">{{ item }}</button>
             {% endif %}
         </li>
     {% endfor %}

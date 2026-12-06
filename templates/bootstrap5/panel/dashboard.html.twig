@@ -38,27 +38,27 @@
             <twig:block name="actions">
                 {{ dashboard_filters }}
                 {{ dashboard_actions }}
-                <button class="btn btn-sm btn-outline-success" type="button" data-bs-toggle="modal" data-bs-target="#widget-gallery" data-dashboard-grid-target="addButton">
+                <button class="{{ crud_class('button.outline', 'btn-outline-success') }}" type="button" data-bs-toggle="modal" data-bs-target="#widget-gallery" data-dashboard-grid-target="addButton">
                     {{ crud_icon('plus-lg', 'me-1') }}{{ 'panel.dashboard.add'|trans({}, 'byfareska_crud') }}
                 </button>
-                <button class="btn btn-sm btn-outline-warning" type="button" data-dashboard-grid-target="editButton" data-action="dashboard-grid#edit">
+                <button class="{{ crud_class('button.outline', 'btn-outline-warning') }}" type="button" data-dashboard-grid-target="editButton" data-action="dashboard-grid#edit">
                     {{ crud_icon('grid-1x2', 'me-1') }}{{ 'panel.dashboard.edit'|trans({}, 'byfareska_crud') }}
                 </button>
-                <button class="btn btn-sm btn-primary" type="button" hidden disabled data-dashboard-grid-target="doneButton" data-action="dashboard-grid#done">
+                <button class="{{ crud_class('button.primary') }}" type="button" hidden disabled data-dashboard-grid-target="doneButton" data-action="dashboard-grid#done">
                     {{ crud_icon('check-lg', 'me-1') }}{{ 'panel.dashboard.done'|trans({}, 'byfareska_crud') }}
                 </button>
                 <div class="dropdown">
-                    <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                    <button class="{{ crud_class('button.secondary') }}" type="button" data-bs-toggle="dropdown" aria-expanded="false"
                             title="{{ 'panel.dashboard.more'|trans({}, 'byfareska_crud') }}" aria-label="{{ 'panel.dashboard.more'|trans({}, 'byfareska_crud') }}">{{ crud_icon('three-dots') }}</button>
                     <div class="dropdown-menu dropdown-menu-end shadow-sm">
-                        <button class="dropdown-item" type="button" data-dashboard-grid-target="resetButton" {{ not ownLayout ? 'disabled' }}
+                        <button class="{{ crud_class('button.menu_item') }}" type="button" data-dashboard-grid-target="resetButton" {{ not ownLayout ? 'disabled' }}
                                 data-controller="confirm" data-action="confirm#ask dashboard-grid#reset"
                                 data-confirm-message-value="{{ 'panel.dashboard.reset_confirm'|trans({}, 'byfareska_crud') }}"
                                 data-confirm-accept-value="{{ 'panel.dashboard.reset'|trans({}, 'byfareska_crud') }}">
                             {{ crud_icon('arrow-counterclockwise', 'me-2') }}{{ 'panel.dashboard.reset'|trans({}, 'byfareska_crud') }}
                         </button>
                         {% if dashboard.mayShare %}
-                            <button class="dropdown-item" type="button"
+                            <button class="{{ crud_class('button.menu_item') }}" type="button"
                                     data-controller="confirm" data-action="confirm#ask dashboard-grid#share"
                                     data-confirm-message-value="{{ 'panel.dashboard.share_confirm'|trans({}, 'byfareska_crud') }}"
                                     data-confirm-hint-value="{{ 'panel.dashboard.share_hint'|trans({}, 'byfareska_crud') }}"

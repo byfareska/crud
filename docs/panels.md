@@ -149,6 +149,7 @@ byfareska_crud:
 | --- | --- |
 | `components/Crud/List.html.twig` | `list_toolbar`, `list_filters`, `list_above_rows`, `list_bulk_bar`, `list_table` (`list_columns`, `list_row`, `list_cell`, `list_row_actions`, `list_empty`), `list_footer`, `list_preview` |
 | `components/Crud/Form.html.twig` | `form_head`, `form_actions`, `form_fillers`, `form_fields` |
+| `crud/show.html.twig` | `record_actions`, `record_content` (`show_card`: the panel of the details, given `record_layout`) |
 | `components/Panel/Sidebar.html.twig` | `sidebar_brand`, `sidebar_sections`, `sidebar_footer` |
 | `panel/dashboard.html.twig` | `dashboard_head`, `dashboard_actions`, `dashboard_grid` |
 | `panel/layout.html.twig` | `page_title`, `content`, `main_class`, `topbar_start`, `topbar_actions`, `user_menu_items` |
@@ -162,6 +163,69 @@ A layout of your own extends `@CrudTheme/panel/base.html.twig`. It must include 
 (`app.flashes('toast')`).
 
 Templates that use the `Ui:*` components (`Ui:Widget`, `Ui:PageHead`…) look right in every theme.
+
+### Class tokens
+
+The classes the bundle's templates share - a button, the panel of a list, what fades while it loads - are tokens of the
+theme, `crud_class('button.primary')` in a template, `crud_class('button.secondary', 'ms-auto')` with classes of its
+own. A theme of yours changes some of them and keeps the rest of its parent's, without overriding a template:
+
+```yaml
+byfareska_crud:
+    themes:
+        acme:
+            path: '%kernel.project_dir%/templates/crud_theme'
+            parent: bootstrap5
+            classes:
+                button.primary: 'btn btn-accent'
+                button.secondary: 'btn btn-glass'
+                card: 'panel glass'
+                loading: ''               # nothing fades; style [data-crud-loading] instead
+```
+
+The bundle's are in `templates/<theme>/classes.php` (in the `@source` of the Tailwind themes); with Tailwind, add the
+file holding yours to `@source` too. A token a theme names that its parents do not have is its own, for its own
+templates. A token no theme has is an error.
+
+| Token | Where |
+| --- | --- |
+| `button`, `button.outline` | a button of a record (`crud/actions.html.twig` `action_bar`), filled or outlined; its tone is added |
+| `button.primary`, `button.primary_outline` | save, and the other ways to save (Crud:Form); "done" on the dashboard |
+| `button.secondary` | the way back, the pages of a resource, closing the preview, the dashboard's menu |
+| `button.success` | "new" |
+| `button.icon` | a button of only an icon: the actions of a row (`action_row`, its tone added) and their menu |
+| `button.menu_item` | an item of a menu (`action_menu`, the dashboard's) |
+| `button.close` | the close button of a drawer (Ui:Offcanvas) |
+| `card`, `card.body` | the panel of a list, a form, the details of a record, and its padding |
+| `toolbar`, `toolbar.button` | the head of a list, and its "clear filters" |
+| `toolbar.toggle`, `toolbar.toggle.open`, `toolbar.toggle.closed` | the button of the filters, and what it gets while they are open or closed |
+| `badge`, `search` | the count of the active filters, the search field |
+| `sort`, `sort.active` | the heading of a column to sort by, and of the one sorted by |
+| `loading`, `loading.preview` | what fades while the rows or the library load, and the preview of a record |
+| `pagination`, `pagination.link`, `pagination.current` | the pager (Ui:Pagination) |
+
+`crud_loading()` writes the `data-loading` of what is about to change: the classes of `loading` (or of the token it is
+given) and the attribute `data-crud-loading`, while a request is under way - `crud_loading('delay|action(save)')`.
+
+### Hooks
+
+What a stylesheet, a test or a theme of yours finds the parts of the panel by, the same in every theme:
+
+| | |
+| --- | --- |
+| `crud-list`, `crud-form`, `crud-details`, `crud-show`, `crud-preview` | the list, the form, the details, their panel on the details page, the preview drawer |
+| `crud-detail` | a value of the details, `<dl class="crud-detail" data-field="<field>">` |
+| `crud-filler`, `crud-tabs`, `crud-tab-list`, `crud-page-head`, `crud-widget`, `crud-empty` | a filler of a form, the tabs and their bar, the head of a page (Ui:PageHead), a widget (Ui:Widget), Ui:EmptyState |
+| `data-field="<field>"` | a cell and the heading of its column in a list, a value of the details |
+| `data-crud-part="actions"` | the column of the actions of a list |
+| `data-crud-loading` | what is about to change, while a request is under way |
+
+The attributes `card:*` of Crud:List and Crud:Form go to the panel around the rows or the fields, the attributes
+`preview:*` of Crud:List to its preview drawer; the classes are added to the theme's:
+
+```twig
+{{ component('Crud:List', {resource: 'product', 'card:class': 'my-card', 'preview:data-resize': 'preview'}) }}
+```
 
 A text of the bundle in a template of yours names its domain, `{{ 'ui.action.save'|trans({}, 'byfareska_crud') }}`; a
 label that may be the bundle's or yours is `|crud_trans` (see [texts.md](texts.md#keys-either-may-give)).

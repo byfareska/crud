@@ -255,6 +255,15 @@ final class CrudBundle extends AbstractBundle
                                 ->info('The theme it falls back to.')
                                 ->defaultValue(Themes::BOOTSTRAP5)
                             ->end()
+                            ->arrayNode('classes')
+                                ->info(
+                                    'Classes by token (crud_class()), over those of its parent: "button.primary", '
+                                    . '"card", "loading"... A token of its own for its own templates too.',
+                                )
+                                ->normalizeKeys(false)
+                                ->useAttributeAsKey('token')
+                                ->scalarPrototype()->end()
+                            ->end()
                         ->end()
                     ->end()
                 ->end()
@@ -1007,7 +1016,7 @@ final class CrudBundle extends AbstractBundle
      *     assets: string,
      *     frame_options: string|false,
      *     theme: string,
-     *     themes: array<string, array{path: string, parent: string}>,
+     *     themes: array<string, array{path: string, parent: string, classes: array<string, string|null>}>,
      *     color_themes: list<string>,
      *     dark_color_themes: list<string>,
      *     scopes: array<string, array<string, mixed>>,
@@ -1066,13 +1075,19 @@ final class CrudBundle extends AbstractBundle
         $parameters->set('byfareska_crud.frame_options', $config['frame_options']);
         $parameters->set('byfareska_crud.paths', $config['paths']);
         $parameters->set('byfareska_crud.theme', $config['theme']);
-        $themes = [
-            Themes::BOOTSTRAP5 => ['path' => $this->getPath() . '/templates/bootstrap5', 'parent' => null],
-            Themes::TAILWIND => ['path' => $this->getPath() . '/templates/tailwind', 'parent' => null],
-            Themes::DAISYUI => ['path' => $this->getPath() . '/templates/daisyui', 'parent' => null],
-        ];
+        $themes = [];
+        foreach ([Themes::BOOTSTRAP5, Themes::TAILWIND, Themes::DAISYUI] as $name) {
+            $path = $this->getPath() . '/templates/' . $name;
+            // The classes of the theme are kept with its templates: Tailwind reads them there (@source).
+            $builder->fileExists($path . '/' . Themes::CLASSES_FILE);
+            $themes[$name] = ['path' => $path, 'parent' => null, 'classes' => $this->themeClasses($path)];
+        }
         foreach ($config['themes'] as $name => $theme) {
-            $themes[$name] = ['path' => rtrim($theme['path'], '/'), 'parent' => $theme['parent']];
+            $themes[$name] = [
+                'path' => rtrim($theme['path'], '/'),
+                'parent' => $theme['parent'],
+                'classes' => array_map(strval(...), $theme['classes']),
+            ];
         }
         $parameters->set('byfareska_crud.themes', $themes);
         $parameters->set('byfareska_crud.color_themes', array_values($config['color_themes']));
@@ -1518,6 +1533,29 @@ final class CrudBundle extends AbstractBundle
             'g' => 1024 ** 3,
             default => 1,
         };
+    }
+
+    /**
+     * The classes of a theme of the bundle by token: the array its classes.php returns.
+     *
+     * @return array<string, string>
+     */
+    private function themeClasses(string $path): array
+    {
+        $classes = require $path . '/' . Themes::CLASSES_FILE;
+        if (!is_array($classes)) {
+            throw new LogicException(sprintf('%s/%s returns no array.', $path, Themes::CLASSES_FILE));
+        }
+
+        $tokens = [];
+        foreach ($classes as $token => $value) {
+            if (!is_string($value)) {
+                throw new LogicException(sprintf('%s/%s gives "%s" no classes.', $path, Themes::CLASSES_FILE, $token));
+            }
+            $tokens[(string) $token] = $value;
+        }
+
+        return $tokens;
     }
 
     public function prependExtension(ContainerConfigurator $container, ContainerBuilder $builder): void

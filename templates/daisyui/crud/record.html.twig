@@ -40,8 +40,8 @@
    the list. #}
 {% block record_actions %}
     {% if crud.can(operation.Read) and (id is not null or crud.own) %}
-        <a class="btn btn-sm" href="{{ path(crud.route('show'), crud.recordParameters(id)) }}" autofocus>{{ crud_icon('arrow-left') }} {{ 'crud.action.details'|trans({}, 'byfareska_crud') }}</a>
+        <a class="{{ crud_class('button.secondary') }}" href="{{ path(crud.route('show'), crud.recordParameters(id)) }}" autofocus>{{ crud_icon('arrow-left') }} {{ 'crud.action.details'|trans({}, 'byfareska_crud') }}</a>
     {% elseif not crud.own %}
-        <a class="btn btn-sm" href="{{ crud_return_url(crud, id) }}" autofocus>{{ crud_icon('arrow-left') }} {{ 'crud.action.list'|trans({}, 'byfareska_crud') }}</a>
+        <a class="{{ crud_class('button.secondary') }}" href="{{ crud_return_url(crud, id) }}" autofocus>{{ crud_icon('arrow-left') }} {{ 'crud.action.list'|trans({}, 'byfareska_crud') }}</a>
     {% endif %}
 {% endblock %}

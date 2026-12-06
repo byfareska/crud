@@ -28,7 +28,7 @@
             {% endif %}
         </div>
     {% endif %}
-    <div class="min-h-48 flex-1 overflow-y-auto p-5" data-loading="addClass(opacity-60)">
+    <div class="min-h-48 flex-1 overflow-y-auto p-5" data-loading="{{ crud_loading() }}">
         {% if this.inUse %}
             {% set in_use = this.inUseFile %}
             <div role="alert" class="alert alert-warning alert-soft mb-4 flex-col items-start">

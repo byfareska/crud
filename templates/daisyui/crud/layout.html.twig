@@ -34,14 +34,14 @@
     {{- (widths[''] is defined ? [] : ['col-span-12'])|merge(widths|map((width, at) => spans[at][width]))|join(' ') -}}
 {% endmacro %}
 
-{# The tab bar and the panes; in the drawer the tabs are one under another. #}
+{# The tab bar (crud-tab-list) and the panes, in a crud-tabs; in the drawer the tabs are one under another. #}
 {% block layout_tabs %}
     {% if layout.compact %}
         {% for tab in tabs %}{{ crud_layout_part(layout, tab) }}{% endfor %}
     {% else %}
         {# Worked with the keyboard too: ← / → and Tab from one tab of a form into the next - see the tabs controller. #}
-        <div data-controller="tabs">
-            <div class="tabs tabs-border mb-4 flex-nowrap overflow-x-auto border-b border-base-300" role="tablist">
+        <div class="crud-tabs" data-controller="tabs">
+            <div class="tabs tabs-border mb-4 flex-nowrap overflow-x-auto border-b border-base-300 crud-tab-list" role="tablist">
                 {% for tab in tabs %}
                     {% set active = layout.isActive(tab) %}
                     {% set errors = layout.errors(tab) %}
@@ -125,7 +125,7 @@
 
 {#
     A field of the form (a section another part adds is one too, and a filler of the form), a section under the
-    details, or a value of the record.
+    details, or a value of the record: a <dl class="crud-detail" data-field="<its field>">.
 #}
 {% block layout_field %}
     {% set inForm = layout.view == enum('Byfareska\\Crud\\Layout\\LayoutPage').Form %}
@@ -139,7 +139,7 @@
         {{ component(section.component, {id: layout.id}|merge(section.resource == '*' ? {resource: crud.name} : {})) }}
     {% else %}
         {% set row = layout.row(node.name) %}
-        <dl class="mb-4">
+        <dl class="mb-4 crud-detail" data-field="{{ node.name }}">
             {% if node.label %}<dt class="text-sm text-base-content/60">{{ row.column.label|crud_trans }}</dt>{% endif %}
             <dd class="mt-0.5">{{ crud_value(crud, row.column, row.value, layout.item, 'detail') }}</dd>
         </dl>

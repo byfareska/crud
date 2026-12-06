@@ -7,7 +7,7 @@
 {% props title, meta = null, subtitle = null, icon = null, breadcrumbs = [] %}
 {% set actions %}{% block actions %}{% endblock %}{% endset %}
 {% set home = panel_scope().homeRoute %}
-<div {{ attributes.defaults({class: 'd-flex flex-wrap justify-content-between align-items-center gap-3 mb-3'}) }}>
+<div {{ attributes.defaults({class: 'd-flex flex-wrap justify-content-between align-items-center gap-3 mb-3 crud-page-head'}) }}>
     <div>
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb small mb-1">

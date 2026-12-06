@@ -5,7 +5,7 @@
     cards alike.
 #}
 {% props title, icon, accent = '#8b5cf6', href = null, link = null, titleHref = null, titleLink = null, tone = null %}
-<article {{ attributes.defaults({class: 'card border-0 shadow-sm h-100 overflow-hidden'}) }}>
+<article {{ attributes.defaults({class: 'card border-0 shadow-sm h-100 overflow-hidden crud-widget'}) }}>
     <header class="card-header bg-transparent border-0 pt-3 d-flex align-items-center gap-2">
         {{ crud_icon(icon, '', {style: 'color: ' ~ (accent)}) }}
         <h2 class="h6 mb-0 flex-grow-1 text-truncate">

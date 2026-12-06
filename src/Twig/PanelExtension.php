@@ -10,6 +10,7 @@ use Byfareska\Crud\Panel\Scopes;
 use Byfareska\Crud\Security\NoPanelAccount;
 use Byfareska\Crud\Security\PanelAccount;
 use Byfareska\Crud\Theme\Themes;
+use InvalidArgumentException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Twig\Environment;
 use Twig\Extension\AbstractExtension;
@@ -20,13 +21,16 @@ use Twig\TwigFunction;
 /**
  * What the templates of the panel know of it: its name (panel_name), the panel of the page (panel_scope()) and its
  * Vite entries (panel_entries()), the resource and record the page is of (crud_context(): a CrudContext or null), the
- * theme in use (crud_theme()), crud_attrs() for attributes given as an array, and crud_form_target() for a form
- * POSTing to an address with a query.
+ * theme in use (crud_theme()) and its classes (crud_class(), crud_loading()), crud_attrs() for attributes given as an
+ * array, and crud_form_target() for a form POSTing to an address with a query.
  */
 final class PanelExtension extends AbstractExtension implements GlobalsInterface
 {
     /** The languages written from the right to the left, by their code. */
     private const array RIGHT_TO_LEFT = ['ar', 'arc', 'ckb', 'dv', 'fa', 'he', 'ku', 'ps', 'sd', 'ug', 'ur', 'yi'];
+
+    /** What crud_loading() puts on what is about to change while a request is under way, whatever the theme. */
+    public const string LOADING_ATTRIBUTE = 'data-crud-loading';
 
     /** The icon template of the theme in use: Bootstrap Icons by name. */
     public const string DEFAULT_ICON_TEMPLATE = '@CrudTheme/crud/icon.html.twig';
@@ -75,6 +79,10 @@ final class PanelExtension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('crud_context', $this->currentCrud->get(...)),
             // The name of the theme in use: "daisyui", "bootstrap5", "tailwind" or one of the application's.
             new TwigFunction('crud_theme', $this->themes->current(...)),
+            // The classes of a token of the theme in use ("button.primary"), and more of the template's own.
+            new TwigFunction('crud_class', $this->classes(...)),
+            // The data-loading of what is about to change: the theme's class of it and data-crud-loading.
+            new TwigFunction('crud_loading', $this->loading(...)),
             new TwigFunction('crud_attrs', $this->attributes(...), ['is_safe' => ['html']]),
             // The one signed in, as the menu shows them (PanelAccount) - also without Symfony Security.
             new TwigFunction('panel_account', fn (): PanelAccount => $this->account),
@@ -99,6 +107,49 @@ final class PanelExtension extends AbstractExtension implements GlobalsInterface
         );
 
         return array_values(array_unique($entries));
+    }
+
+    /**
+     * The classes of a token of the theme in use (byfareska_crud.themes.<name>.classes over those of its parents, the
+     * bundle's in templates/<theme>/classes.php), then those given: crud_class('button.secondary', 'ms-auto').
+     *
+     * @throws InvalidArgumentException when neither the theme nor its parents have the token
+     */
+    public function classes(string $token, ?string $more = null): string
+    {
+        $classes = $this->themes->classes();
+        if (!array_key_exists($token, $classes)) {
+            throw new InvalidArgumentException(sprintf(
+                'The panel theme "%s" has no classes "%s"; it has "%s".',
+                $this->themes->current(),
+                $token,
+                implode('", "', array_keys($classes)),
+            ));
+        }
+
+        return trim($classes[$token] . ' ' . $more);
+    }
+
+    /**
+     * A data-loading of LiveComponent: while a request is under way, the element gets the classes of the token (none
+     * when the theme has none) and the attribute data-crud-loading, which a stylesheet styles whatever the theme.
+     * Each of "when" is what it waits for, modifiers of a directive ("delay|action(save)"); none = any request.
+     *
+     * @param string|list<string> $when
+     */
+    public function loading(string|array $when = [], string $token = 'loading'): string
+    {
+        $classes = $this->classes($token);
+        $directives = [];
+        foreach ((array) $when ?: [''] as $modifiers) {
+            $prefix = $modifiers === '' ? '' : $modifiers . '|';
+            if ($classes !== '') {
+                $directives[] = $prefix . 'addClass(' . $classes . ')';
+            }
+            $directives[] = $prefix . 'addAttribute(' . self::LOADING_ATTRIBUTE . ')';
+        }
+
+        return implode(' ', $directives);
     }
 
     /**

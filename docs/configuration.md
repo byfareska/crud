@@ -11,7 +11,9 @@ byfareska_crud:
     entries: [app]           # your entries; naming them makes "auto" load them with Reprise, Encore or AssetMapper
                              # (in that order) instead of the panel's own assets. "{theme}" = the page's theme
     theme: daisyui           # daisyui | tailwind | bootstrap5 | one of "themes"; '%env(CRUD_THEME)%' works
-    themes: {}               # the application's own themes (see panels.md)
+    themes: {}               # the application's own themes (see panels.md):
+                             # acme: { path: ..., parent: daisyui, classes: { button.primary: 'btn btn-accent' } }
+                             # classes: its classes by token over its parent's (panels.md#class-tokens)
     # color_themes: [light, dark, nord]   # the daisyUI colour themes offered in the top bar; default: all 35
     # dark_color_themes: [dark]           # which of them are dark (charts, native controls)
     layout: '@CrudTheme/panel/layout.html.twig'   # what the pages extend

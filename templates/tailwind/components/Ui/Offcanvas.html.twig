@@ -12,7 +12,7 @@
             <h2 class="truncate text-lg font-semibold" id="{{ id }}-title">{{ title }}</h2>
             {% if subtitle %}<div class="text-sm text-gray-500 dark:text-gray-400">{{ subtitle }}</div>{% endif %}
         </div>
-        <button type="button" class="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/10" commandfor="{{ id }}" command="close" aria-label="{{ 'ui.action.close'|trans({}, 'byfareska_crud') }}">{{ crud_icon('x-lg') }}</button>
+        <button type="button" class="{{ crud_class('button.close') }}" commandfor="{{ id }}" command="close" aria-label="{{ 'ui.action.close'|trans({}, 'byfareska_crud') }}">{{ crud_icon('x-lg') }}</button>
     </div>
     <div class="flex-1 overflow-y-auto p-4">{% block content %}{% endblock %}</div>
     {% set footer %}{% block footer %}{% endblock %}{% endset %}

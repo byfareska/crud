@@ -4,7 +4,7 @@
     Its field has no name: it is no field of the form. Given: filler {name, input, filled, used}, crud.
 #}
 {% set key = crud.key('filler.' ~ filler.name) %}
-<details class="card card-body border-0 shadow-sm mb-3"{{ filler.used ? ' open' }}>
+<details class="card card-body border-0 shadow-sm mb-3 crud-filler"{{ filler.used ? ' open' }}>
     <summary class="fw-semibold">{{ crud_icon('magic', 'me-1') }}{{ (key ~ '.title')|trans }}</summary>
     <textarea class="form-control font-monospace small mt-2" rows="5" spellcheck="false" aria-label="{{ (key ~ '.title')|trans }}" placeholder="{{ (key ~ '.placeholder')|trans }}" data-model="norender|fillerInput[{{ filler.name }}]">{{ filler.input }}</textarea>
     <div class="form-text">{{ (key ~ '.help')|trans }}</div>

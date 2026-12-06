@@ -97,6 +97,14 @@ final class TestKernel extends Kernel
         $container->extension('twig_component', ['defaults' => [], 'anonymous_template_directory' => 'components/']);
         $container->extension('byfareska_crud', [
             'assets' => 'none',
+            // A theme of the application that changes only classes of its parent's (no templates of its own).
+            'themes' => [
+                'branded' => [
+                    'path' => __DIR__ . '/themes/branded',
+                    'parent' => 'bootstrap5',
+                    'classes' => ['card' => 'panel glass', 'button.primary' => 'btn btn-accent', 'loading' => ''],
+                ],
+            ],
             'scopes' => [
                 'panel' => [],
                 // A panel per shop (/{shop}/partner) nobody may go into: only its addresses are of use.
