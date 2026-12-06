@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Fixed
+
+- Signing out from the user menu was refused as "Invalid CSRF token" when the page has a double-submit CSRF script
+  (Symfony's `csrf_protection_controller.js`, the bundle's CSRF listener): the form POSTed to the logout address with
+  the token in its query, and the script turns only a field into its token. The form now POSTs to the address
+  without its query, every parameter of the query (the token, whatever the firewall's `csrf_parameter`) a hidden
+  field. Theme overrides of `components/Panel/UserMenu.html.twig` should do the same (`crud_form_target()`).
+
+### Added
+
+- The Twig function `crud_form_target(url)` (`PanelExtension::formTarget()`): the action of a form POSTing to an
+  address with a query, and the fields of the query.
+
 ## v0.4.1
 
 Panels work with the newest `symfony/ux-live-component`.

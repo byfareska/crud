@@ -105,6 +105,18 @@ only at run time.
 
 A `role` that nobody can check (no SecurityBundle) means nobody, not everybody.
 
+The user menu signs out with a POST to `logoutUrl()` without its query: every parameter of the query (the CSRF token
+of the firewall's `logout`) is a hidden field, where a double-submit CSRF script finds it. A theme of your own does
+the same with `crud_form_target(url)`:
+
+```twig
+{% set logout = crud_form_target(panel_account().logoutUrl) %}
+<form method="post" action="{{ logout.action }}">
+    {% for field in logout.fields %}<input type="hidden" name="{{ field.name }}" value="{{ field.value }}">{% endfor %}
+    <button type="submit">{{ 'panel.user_menu.logout'|trans }}</button>
+</form>
+```
+
 ## Themes
 
 | Theme | |

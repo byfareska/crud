@@ -20,7 +20,8 @@ use Twig\TwigFunction;
 /**
  * What the templates of the panel know of it: its name (panel_name), the panel of the page (panel_scope()) and its
  * Vite entries (panel_entries()), the resource and record the page is of (crud_context(): a CrudContext or null), the
- * theme in use (crud_theme()), and crud_attrs() for attributes given as an array.
+ * theme in use (crud_theme()), crud_attrs() for attributes given as an array, and crud_form_target() for a form
+ * POSTing to an address with a query.
  */
 final class PanelExtension extends AbstractExtension implements GlobalsInterface
 {
@@ -77,6 +78,8 @@ final class PanelExtension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('crud_attrs', $this->attributes(...), ['is_safe' => ['html']]),
             // The one signed in, as the menu shows them (PanelAccount) - also without Symfony Security.
             new TwigFunction('panel_account', fn (): PanelAccount => $this->account),
+            // A form POSTing to an address: its action without the query, and the fields of the query (the logout).
+            new TwigFunction('crud_form_target', self::formTarget(...)),
             // An icon, as the theme draws it: @CrudTheme/crud/icon.html.twig (Bootstrap Icons by default).
             new TwigFunction('crud_icon', $this->icon(...), ['needs_environment' => true, 'is_safe' => ['html']]),
         ];
@@ -106,6 +109,36 @@ final class PanelExtension extends AbstractExtension implements GlobalsInterface
         $language = strtolower(strtok($locale, '_-') ?: $locale);
 
         return in_array($language, self::RIGHT_TO_LEFT, true) ? 'rtl' : 'ltr';
+    }
+
+    /**
+     * A form POSTing to an address with a query (the logout of a firewall, "/logout?_csrf_token=..."): its action is
+     * the address without the query, every parameter of the query a hidden field of its own - a CSRF token is so sent
+     * in the body, where a double-submit script (csrf_protection_controller.js) finds it and the firewall reads it,
+     * whatever its "csrf_parameter". The names stay as written ("a[b]"), so PHP reads the fields as it read the query.
+     *
+     * @return array{action: string, fields: list<array{name: string, value: string}>}
+     */
+    public static function formTarget(string $url): array
+    {
+        $fragment = '';
+        $hash = strpos($url, '#');
+        if ($hash !== false) {
+            $fragment = substr($url, $hash);
+            $url = substr($url, 0, $hash);
+        }
+
+        [$action, $query] = array_pad(explode('?', $url, 2), 2, '');
+        $fields = [];
+        foreach (explode('&', $query) as $parameter) {
+            [$name, $value] = array_pad(explode('=', $parameter, 2), 2, '');
+            $name = urldecode($name);
+            if ($name !== '') {
+                $fields[] = ['name' => $name, 'value' => urldecode($value)];
+            }
+        }
+
+        return ['action' => $action . $fragment, 'fields' => $fields];
     }
 
     /**
