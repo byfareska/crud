@@ -24,7 +24,6 @@ use Byfareska\Crud\Value\TypedValue;
 use BackedEnum;
 use DateTimeInterface;
 use Doctrine\DBAL\Types\ConversionException;
-use Doctrine\DBAL\Types\Type;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
@@ -285,18 +284,19 @@ final readonly class DoctrineDriver implements CrudDriver, ListsIds, PrefillsFor
 
         $query = $this->listQuery($crud, $source, $metadata, $form)->query->getQuery();
         $query->setHint(Query::HINT_CUSTOM_OUTPUT_WALKER, LimitSubqueryOutputWalker::class);
-        $type = Type::getType($metadata->getTypeOfField($identifier[0]) ?? 'integer');
-        $platform = $this->manager($source)->getConnection()->getDatabasePlatform();
+        // The type of the id, by the types of the connection (Type::getType() is deprecated since doctrine/dbal 4.6).
+        $type = $metadata->getTypeOfField($identifier[0]) ?? 'integer';
+        $connection = $this->manager($source)->getConnection();
 
         // The ids alone, as scalars (no entity is made): toIterable() is not allowed with the fetch joins of a list.
         $rows = $query->getScalarResult();
 
-        return (function () use ($rows, $type, $platform): \Generator {
+        return (function () use ($rows, $type, $connection): \Generator {
             foreach ($rows as $row) {
                 if (!is_array($row) || $row === []) {
                     continue;
                 }
-                $id = $this->values->normalize($type->convertToPHPValue(current($row), $platform));
+                $id = $this->values->normalize($connection->convertToPHPValue(current($row), $type));
                 if (is_scalar($id)) {
                     yield (string) $id;
                 }
@@ -1218,9 +1218,9 @@ final readonly class DoctrineDriver implements CrudDriver, ListsIds, PrefillsFor
     private function versionOf(DoctrineSource $source, ClassMetadata $metadata, object $entity): string
     {
         $field = $metadata->versionField ?? throw new LogicException(sprintf('"%s" has no version.', $source->entity));
-        $value = Type::getType($metadata->getTypeOfField($field) ?? 'integer')->convertToDatabaseValue(
+        $value = $this->manager($source)->getConnection()->convertToDatabaseValue(
             $metadata->getFieldValue($entity, $field),
-            $this->manager($source)->getConnection()->getDatabasePlatform(),
+            $metadata->getTypeOfField($field) ?? 'integer',
         );
 
         return is_scalar($value) ? (string) $value : '';

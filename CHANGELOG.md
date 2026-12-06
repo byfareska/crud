@@ -13,6 +13,10 @@
   field `file`) showed the key, broken by that value, instead of the bundle's toast: whether the application has the
   key was read from the text, which the parameters change. It is now asked of the catalogue of the language and of
   those it falls back to (`OptionalText`), and so is the translation of the name of an image size (`file.size.<name>`).
+- Deprecations of `doctrine/dbal` 4.6 and `doctrine/doctrine-bundle` 3.4: the values of the dashboard layouts, of the
+  ids of a bulk action and of the version of a versioned entity are converted by the types of the connection, not by
+  `Type::getType()`; the mappings the bundle adds to Doctrine have no `alias` (Doctrine ORM 3 has no aliases of
+  namespaces).
 
 ### Added
 

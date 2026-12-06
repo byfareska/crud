@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Byfareska\Crud\Tests\Unit\DependencyInjection;
 
 use Byfareska\Crud\CrudBundle;
+use Doctrine\Bundle\DoctrineBundle\DependencyInjection\Configuration;
 use Doctrine\Bundle\DoctrineBundle\DependencyInjection\DoctrineExtension;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 
@@ -79,6 +81,32 @@ final class DoctrineMappingTest extends TestCase
         ]]);
 
         self::assertSame(['ByfareskaCrud'], array_keys($orm['mappings'] ?? []));
+    }
+
+    /**
+     * DoctrineBundle reads the mappings without a deprecation: no "alias", which it deprecates since 3.4 (Doctrine
+     * ORM 3 has no aliases of namespaces).
+     */
+    public function testTheMappingsHaveNoDeprecatedOption(): void
+    {
+        $orm = $this->prepended([], ['files' => ['storages' => ['public' => ['service' => 'app.storage']]]]);
+        $deprecations = [];
+        set_error_handler(static function (int $level, string $message) use (&$deprecations): bool {
+            $deprecations[] = $message;
+
+            return true;
+        }, E_USER_DEPRECATED);
+        try {
+            new Processor()->processConfiguration(new Configuration(false), [['orm' => $orm]]);
+        } finally {
+            restore_error_handler();
+        }
+
+        self::assertSame([], $deprecations);
+        foreach ($orm['mappings'] ?? [] as $name => $mapping) {
+            self::assertIsArray($mapping);
+            self::assertArrayNotHasKey('alias', $mapping, $name);
+        }
     }
 
     /**

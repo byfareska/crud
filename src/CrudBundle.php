@@ -1537,7 +1537,7 @@ final class CrudBundle extends AbstractBundle
         }
         $mappings = [];
         if ($builder->hasExtension('doctrine') && in_array($storage, [null, 'doctrine'], true)) {
-            $mappings['ByfareskaCrud'] = $this->mapping('Dashboard/Storage', 'ByfareskaCrud');
+            $mappings['ByfareskaCrud'] = $this->mapping('Dashboard/Storage');
         }
         // The tables of files: only when files are enabled, and only those their configuration keeps in Doctrine.
         if ($builder->hasExtension('doctrine')) {
@@ -1574,18 +1574,18 @@ final class CrudBundle extends AbstractBundle
     }
 
     /**
-     * The mapping of the entities of a directory of src/ (attributes), under the alias of its namespace.
+     * The mapping of the entities of a directory of src/ (attributes). No "alias": Doctrine ORM 3 has no aliases of
+     * namespaces, and DoctrineBundle 3.4 deprecates the option.
      *
-     * @return array{type: string, is_bundle: bool, dir: string, prefix: string, alias: string}
+     * @return array{type: string, is_bundle: bool, dir: string, prefix: string}
      */
-    private function mapping(string $directory, ?string $alias = null): array
+    private function mapping(string $directory): array
     {
         return [
             'type' => 'attribute',
             'is_bundle' => false,
             'dir' => $this->getPath() . '/src/' . $directory,
             'prefix' => 'Byfareska\\Crud\\' . str_replace('/', '\\', $directory),
-            'alias' => $alias ?? 'ByfareskaCrud' . str_replace('/', '', $directory),
         ];
     }
 
@@ -1595,7 +1595,7 @@ final class CrudBundle extends AbstractBundle
      * the application names its own) and the index of usages (when it is Doctrine's).
      *
      * @param array<array<array-key, mixed>> $configs of byfareska_crud, as written
-     * @return array<string, array{type: string, is_bundle: bool, dir: string, prefix: string, alias: string}>
+     * @return array<string, array{type: string, is_bundle: bool, dir: string, prefix: string}>
      */
     private function fileMappings(array $configs): array
     {

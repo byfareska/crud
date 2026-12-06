@@ -10,7 +10,6 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\TableNotFoundException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
-use Doctrine\DBAL\Types\Type;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
@@ -148,7 +147,7 @@ final readonly class DoctrineDashboardLayouts implements DashboardLayouts
             return null;
         }
 
-        $placements = Type::getType(Types::JSON)->convertToPHPValue($value, $connection->getDatabasePlatform());
+        $placements = $connection->convertToPHPValue($value, Types::JSON);
 
         return is_array($placements) ? $placements : [];
     }
