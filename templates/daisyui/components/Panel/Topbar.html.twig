@@ -1,14 +1,24 @@
-{# The top bar: the menu button (small screens), the command palette, the way to the other panels and the user's menu. #}
+{#
+    The top bar: the menu button (small screens), the command palette, the way to the other panels and the user's menu.
+    Blocks of a theme of yours: "menu_toggle" (the button of the menu, on a small screen), "brand" (nothing in this
+    theme: the name of the panel is in its menu), "start" (before the palette), "palette_trigger" (the field opening
+    the command palette), "actions" (before the way to the other panels).
+#}
 <header {{ attributes.defaults({class: 'navbar sticky top-0 z-30 min-h-0 gap-2 border-b border-base-300 bg-base-100/90 px-4 py-2 backdrop-blur'}) }}>
     {% if sidebar %}
+        {% block menu_toggle %}
         <button class="btn btn-ghost btn-square btn-sm lg:hidden" type="button" commandfor="side-nav" command="show-modal" aria-label="{{ 'panel.topbar.open_menu'|trans({}, 'byfareska_crud') }}">{{ crud_icon('list', 'text-lg') }}</button>
+        {% endblock %}
     {% endif %}
+    {% block brand %}{% endblock %}
     {% block start %}{% endblock %}
     {% if palette %}
+        {% block palette_trigger %}
         <button class="btn btn-sm w-full max-w-xs justify-start gap-2 border-base-300 bg-base-100 font-normal text-base-content/60" type="button" commandfor="command-palette" command="show-modal" aria-label="{{ 'panel.topbar.open_palette'|trans({}, 'byfareska_crud') }}">
             {{ crud_icon('search') }}
             <span class="hidden flex-1 text-start sm:inline">{{ 'panel.topbar.search'|trans({}, 'byfareska_crud') }}</span>
         </button>
+        {% endblock %}
     {% endif %}
     <div class="ms-auto flex items-center gap-2">
         {% block actions %}{% endblock %}

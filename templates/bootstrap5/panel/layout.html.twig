@@ -3,6 +3,11 @@
     "page_title" is the title of the window, "topbar_start" puts something at the start of the top bar, "topbar_actions"
     next to the user's menu, "user_menu_items" into that menu (above "sign out"), "main_class" adds classes to <main>
     and "footer" is the line at the bottom of the page.
+
+    The shell is a block of its own ("shell": its wrapper, given "shell_attributes" - set them in the template extending
+    this one, for a controller of the whole page), and so are its parts: "shell_topbar", "shell_sidebar", "shell_main"
+    (<main>: "content" and "footer"); "panel_overlays" are what every page has outside it - the command palette, the
+    toast, the confirm dialog, the media library and the toasts of the previous page.
 #}
 {% extends '@CrudTheme/panel/base.html.twig' %}
 
@@ -13,18 +18,25 @@
     {% set topbar_start %}{% block topbar_start %}{% endblock %}{% endset %}
     {% set topbar_actions %}{% block topbar_actions %}{% endblock %}{% endset %}
     {% set user_menu_items %}{% block user_menu_items %}{% endblock %}{% endset %}
-    <div class="d-flex flex-column min-vh-100">
+    {% block shell %}
+    {% set shell_attributes = shell_attributes ?? {} %}
+    <div class="d-flex flex-column min-vh-100{{ shell_attributes.class is defined ? ' ' ~ shell_attributes.class }}"{{ crud_attrs(shell_attributes|filter((value, name) => name != 'class')) }}>
+        {% block shell_topbar %}
         <twig:Panel:Topbar :userMenuItems="user_menu_items">
             <twig:block name="start">{{ topbar_start }}</twig:block>
             <twig:block name="actions">{{ topbar_actions }}</twig:block>
         </twig:Panel:Topbar>
+        {% endblock %}
 
         {# The menu and the page: two columns of Bootstrap's grid - the menu of its own width, the page the rest - as
            tall as the window at least (the menu's background to the bottom on a short page too). #}
         <div class="container-fluid d-flex flex-column flex-grow-1">
             <div class="row flex-grow-1 align-content-start align-content-md-stretch">
+                {% block shell_sidebar %}
                 <twig:Panel:Sidebar />
+                {% endblock %}
 
+                {% block shell_main %}
                 {# min-width: a wide table scrolls in its card instead of widening the page. #}
                 <main class="col-12 col-md px-md-4 py-4 {% block main_class %}{% endblock %}" style="min-width: 0">
                     {% block content %}{% endblock %}
@@ -36,10 +48,13 @@
                     </footer>
                     {% endblock %}
                 </main>
+                {% endblock %}
             </div>
         </div>
     </div>
+    {% endblock %}
 
+    {% block panel_overlays %}
     {# Kept across Turbo visits. #}
     <twig:Panel:CommandPaletteModal />
     <twig:Ui:Toast id="panel-toast" data-turbo-permanent />
@@ -57,4 +72,5 @@
     {% for title in app.flashes('toast') %}
         <span hidden data-controller="flash" data-flash-title-value="{{ title }}"></span>
     {% endfor %}
+    {% endblock %}
 {% endblock %}

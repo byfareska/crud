@@ -62,6 +62,21 @@
 - `OptionalText::trans()`: the translation of a key the application does not have to have, null when it has not.
 - The Twig filter `crud_trans` and `CrudText` (`translate()`, `domainOf()`, a `TranslatableInterface`): a key the
   bundle or the application may give, translated in the bundle's domain when it has it, else in `messages`.
+- Attributes from the pages, set in a template extending one: `list_attributes` (`crud/list.html.twig`) and
+  `form_attributes` (`crud/form.html.twig`) are more attributes of the list and form components (a controller,
+  `card:*`, `preview:*`); `head_attributes` those of the title row of the list, the form and every page of a record
+  (`crud/record.html.twig`), which Crud:Form takes as `head:*`. `breadcrumbs: false` among them draws no breadcrumb
+  (bootstrap5, Ui:PageHead).
+- Blocks: `list_actions` of `crud/list.html.twig` (the buttons next to the title); `list_search`,
+  `list_clear_filters`, `list_sort_button`, `list_primary_link`, `list_preview_placeholder`, `list_preview_footer` and
+  `list_preview_close` of Crud:List, whose preview footer draws `previewBar` as buttons and `previewMenu` in a menu (a
+  theme moves actions there before `parent()`), and keeps "clear filters" in view with `clear_filters_idle`
+  (`{disabled: true}`); `shell` (given `shell_attributes`), `shell_topbar`, `shell_sidebar`, `shell_main`,
+  `panel_overlays` and, in tailwind and daisyui, `footer` of `panel/layout.html.twig`; `menu_toggle`,
+  `palette_trigger` (bootstrap5 also `palette_trigger_small`) and, in tailwind and daisyui, `brand` of Panel:Topbar.
+  The HTML of the bundle's themes stays as it was. See [panels.md](docs/panels.md#themes).
+- The value blocks `theme_default` (the colour scheme before any choice: `system`, or `dark`...) and
+  `theme_script_extra` (more script before the first paint) of `panel/base.html.twig`.
 
 ## v0.4.1
 

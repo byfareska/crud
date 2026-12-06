@@ -104,6 +104,11 @@ final class TestKernel extends Kernel
                     'parent' => 'bootstrap5',
                     'classes' => ['card' => 'panel glass', 'button.primary' => 'btn btn-accent', 'loading' => ''],
                 ],
+                // Themes of the application that change blocks and variables of the templates of their parent (one
+                // directory for the three: its templates extend the theme they are named after).
+                'tuned_bootstrap5' => ['path' => __DIR__ . '/themes/tuned', 'parent' => 'bootstrap5'],
+                'tuned_tailwind' => ['path' => __DIR__ . '/themes/tuned', 'parent' => 'tailwind'],
+                'tuned_daisyui' => ['path' => __DIR__ . '/themes/tuned', 'parent' => 'daisyui'],
             ],
             'scopes' => [
                 'panel' => [],
@@ -116,7 +121,7 @@ final class TestKernel extends Kernel
         $services = $container->services();
         $services->defaults()->autowire()->autoconfigure();
         $services->load(__NAMESPACE__ . '\\', __DIR__ . '/')
-            ->exclude([__DIR__ . '/TestKernel.php', __DIR__ . '/{translations,templates}']);
+            ->exclude([__DIR__ . '/TestKernel.php', __DIR__ . '/{translations,templates,themes}']);
     }
 
     protected function configureRoutes(RoutingConfigurator $routes): void

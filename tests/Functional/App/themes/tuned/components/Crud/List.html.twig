@@ -1,0 +1,23 @@
+{#
+    The list of the themes "tuned_<parent>": its parent's, its finer blocks changed - "clear filters" stays in view,
+    disabled; the actions of the preview but the main one in its menu.
+#}
+{% extends '@CrudTheme.' ~ crud_theme()|replace({'tuned_': ''}) ~ '/components/Crud/List.html.twig' %}
+
+{% set clear_filters_idle = {disabled: true, 'aria-hidden': 'true'} %}
+
+{% block list_search %}<div class="tuned-search">{{ parent() }}</div>{% endblock %}
+
+{% block list_sort_button %}<button class="tuned-sort" type="button" data-live-field-param="{{ column.field }}">{{ column.label|crud_trans }}{{ order ? ' *' }}</button>{% endblock %}
+
+{% block list_primary_link %}<a class="tuned-link" data-row-key="enter" data-link="{{ link }}" href="#{{ id }}">{{ printed }}</a>{% endblock %}
+
+{% block list_preview_placeholder %}<p class="tuned-placeholder">…</p>{% endblock %}
+
+{% block list_preview_footer %}
+    {% set previewMenu = previewBar|filter(action => not action.primary) %}
+    {% set previewBar = previewBar|filter(action => action.primary) %}
+    {{ parent() }}
+{% endblock %}
+
+{% block list_preview_close %}<button class="tuned-close" type="button">Close</button>{% endblock %}

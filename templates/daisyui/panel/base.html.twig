@@ -15,11 +15,13 @@
         <meta charset="UTF-8">
         {# The colour theme chosen before (theme controller) - else light or dark as the system is - set before the
            first paint. A theme of yours changes the key it is remembered under (theme_storage_key, as
-           data-theme-storage-key-value of the controller) or gives the script a nonce of a Content Security Policy
-           (theme_script_attributes: ` nonce="{{ csp_nonce('script') }}"`). #}
+           data-theme-storage-key-value of the controller), the theme before any choice (theme_default: "system", or
+           the name of one), gives the script a nonce of a Content Security Policy (theme_script_attributes:
+           ` nonce="{{ csp_nonce('script') }}"`) or more to do before the first paint (theme_script_extra: script run
+           after the theme is set, "theme" its name). #}
         {% set color_themes = crud_color_themes() %}
         {# Defined here, drawn only where they are asked for (block()). #}
-        {% if false %}{% block theme_storage_key %}panel-theme-daisyui{% endblock %}{% block theme_script_attributes %}{% endblock %}{% block theme_dark_schemes %}{{ color_themes.dark|json_encode|raw }}{% endblock %}{% endif %}
+        {% if false %}{% block theme_storage_key %}panel-theme-daisyui{% endblock %}{% block theme_script_attributes %}{% endblock %}{% block theme_default %}system{% endblock %}{% block theme_script_extra %}{% endblock %}{% block theme_dark_schemes %}{{ color_themes.dark|json_encode|raw }}{% endblock %}{% endif %}
         {% block theme_script %}
         <script{{ block('theme_script_attributes') }}>
             (function () {
@@ -27,12 +29,15 @@
                 try { theme = localStorage.getItem({{ block('theme_storage_key')|trim|json_encode|raw }}); } catch (e) {}
                 // A theme no longer offered (byfareska_crud.color_themes) is forgotten: light or dark as the system is.
                 if ({{ color_themes.names|json_encode|raw }}.indexOf(theme) < 0) {
-                    theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                    theme = {% if block('theme_default')|trim == 'system' %}window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'{% else %}{{ block('theme_default')|trim|json_encode|raw }}{% endif %};
                 }
                 document.documentElement.setAttribute('data-theme', theme);
                 var dark = {{ block('theme_dark_schemes')|trim|raw }}.indexOf(theme) >= 0 ? 'dark' : 'light';
                 document.documentElement.setAttribute('data-color-scheme', dark);
                 document.documentElement.style.colorScheme = dark;
+{% if block('theme_script_extra')|trim is not empty %}
+                {{ block('theme_script_extra') }}
+{% endif %}
             })();
         </script>
         {% endblock %}

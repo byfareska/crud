@@ -1,0 +1,8 @@
+{# The shell of the themes "tuned_<parent>": its parent's, with a controller of the whole page and one more overlay. #}
+{% extends '@CrudTheme.' ~ crud_theme()|replace({'tuned_': ''}) ~ '/panel/layout.html.twig' %}
+
+{% set shell_attributes = {'data-controller': 'pwa', class: 'tuned-shell'} %}
+
+{% block footer %}<footer class="tuned-footer">Tuned</footer>{% endblock %}
+
+{% block panel_overlays %}{{ parent() }}<div id="tuned-overlay"></div>{% endblock %}

@@ -1,8 +1,9 @@
 {#
     The top bar, dark in both colour schemes and across the whole width: the name of the panel (as wide as the menu
     under it), the command palette, the way to the other panels, the theme, the user's menu and - on small screens -
-    the button of the menu. Blocks of a theme of yours: "brand", "start" (before the palette), "actions" (before the
-    way to the other panels).
+    the button of the menu. Blocks of a theme of yours: "brand", "start" (before the palette), "palette_trigger" (the
+    field opening the command palette; "palette_trigger_small" its button on a small screen), "actions" (before the
+    way to the other panels), "menu_toggle" (the button of the menu, on a small screen).
 #}
 {% set home = panel_scope().homeRoute %}
 <header {{ attributes.defaults({class: 'navbar sticky-top bg-dark flex-nowrap p-0 shadow-sm', 'data-bs-theme': 'dark'}) }}>
@@ -15,16 +16,20 @@
     {% block start %}{% endblock %}
     {% if palette %}
         {# Looks like the search field of the bar; opens the command palette. #}
+        {% block palette_trigger %}
         <div class="d-none d-md-flex flex-grow-1 px-3">
             <button class="btn btn-sm w-100 d-flex align-items-center gap-2 border border-secondary-subtle text-body-secondary text-start" type="button" data-bs-toggle="modal" data-bs-target="#command-palette" aria-label="{{ 'panel.topbar.open_palette'|trans({}, 'byfareska_crud') }}">
                 {{ crud_icon('search') }}
                 <span class="flex-grow-1 text-truncate">{{ 'panel.topbar.search'|trans({}, 'byfareska_crud') }}</span>
             </button>
         </div>
+        {% endblock %}
     {% endif %}
     <div class="navbar-nav flex-row align-items-center gap-1 px-2 ms-auto">
         {% if palette %}
+            {% block palette_trigger_small %}
             <button class="btn btn-link nav-link px-2 py-2 d-md-none" type="button" data-bs-toggle="modal" data-bs-target="#command-palette" aria-label="{{ 'panel.topbar.open_palette'|trans({}, 'byfareska_crud') }}">{{ crud_icon('search') }}</button>
+            {% endblock %}
         {% endif %}
         {% block actions %}{% endblock %}
         <twig:Panel:PanelSwitch :panels="this.panels" />
@@ -38,7 +43,9 @@
             <twig:block name="items">{{ userMenuItems }}</twig:block>
         </twig:Panel:UserMenu>
         {% if sidebar %}
+            {% block menu_toggle %}
             <button class="btn btn-link nav-link px-2 py-2 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#side-nav" aria-controls="side-nav" aria-label="{{ 'panel.topbar.open_menu'|trans({}, 'byfareska_crud') }}">{{ crud_icon('list', 'fs-5') }}</button>
+            {% endblock %}
         {% endif %}
     </div>
 </header>

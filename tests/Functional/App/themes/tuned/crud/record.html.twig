@@ -1,0 +1,4 @@
+{# The frame of a page of a record of the themes "tuned_<parent>": its parent's, with attributes for its head. #}
+{% extends '@CrudTheme.' ~ crud_theme()|replace({'tuned_': ''}) ~ '/crud/record.html.twig' %}
+
+{% set head_attributes = {'data-focus-zone': 'record-head'} %}

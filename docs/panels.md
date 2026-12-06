@@ -147,20 +147,60 @@ byfareska_crud:
 
 | Template | Blocks |
 | --- | --- |
-| `components/Crud/List.html.twig` | `list_toolbar`, `list_filters`, `list_above_rows`, `list_bulk_bar`, `list_table` (`list_columns`, `list_row`, `list_cell`, `list_row_actions`, `list_empty`), `list_footer`, `list_preview` |
+| `components/Crud/List.html.twig` | `list_toolbar` (`list_search`: one search field, `list_clear_filters`), `list_filters`, `list_above_rows`, `list_bulk_bar`, `list_table` (`list_columns`, `list_sort_button`, `list_row`, `list_cell`, `list_primary_link`: the way to the record from its first cell, `list_row_actions`, `list_empty`), `list_footer`, `list_preview` (`list_preview_placeholder`, `list_preview_footer`, `list_preview_close`) |
 | `components/Crud/Form.html.twig` | `form_head`, `form_actions`, `form_fillers`, `form_fields` |
+| `crud/list.html.twig` | `list_actions`: the buttons next to the title (what the resource adds, its pages, "new") |
+| `crud/record.html.twig` | `record_actions`, `record_content` |
 | `crud/show.html.twig` | `record_actions`, `record_content` (`show_card`: the panel of the details, given `record_layout`) |
 | `components/Panel/Sidebar.html.twig` | `sidebar_brand`, `sidebar_sections`, `sidebar_footer` |
+| `components/Panel/Topbar.html.twig` | `brand` (empty in tailwind and daisyui), `start`, `palette_trigger` (bootstrap5 also `palette_trigger_small`), `actions`, `menu_toggle` |
 | `panel/dashboard.html.twig` | `dashboard_head`, `dashboard_actions`, `dashboard_grid` |
-| `panel/layout.html.twig` | `page_title`, `content`, `main_class`, `topbar_start`, `topbar_actions`, `user_menu_items` |
+| `panel/layout.html.twig` | `page_title`, `shell` (`shell_topbar`, `shell_sidebar`, `shell_main`: `main_class`, `content`, `footer`), `panel_overlays`, `topbar_start`, `topbar_actions`, `user_menu_items` |
+| `panel/base.html.twig` | `theme_script`, `assets`, `body_class`; values: `theme_default`, `theme_script_extra`, `theme_storage_key`, `theme_script_attributes`, `theme_dark_schemes` |
+
+Some say what they are only through variables a template extending the page sets at its top, as `heading` of
+`crud/record.html.twig`:
+
+| Variable | Of | |
+| --- | --- | --- |
+| `list_attributes` | `crud/list.html.twig` | more attributes of the list component: its props, `card:*`, `preview:*`, a controller |
+| `form_attributes` | `crud/form.html.twig` | the same of the form component (`card:*`) |
+| `head_attributes` | `crud/list.html.twig`, `crud/form.html.twig`, `crud/record.html.twig` and the pages extending it | attributes of the title row (Ui:PageHead), or a prop of it: `breadcrumbs: false` (bootstrap5) draws no breadcrumb |
+| `shell_attributes` | `panel/layout.html.twig` | attributes of the wrapper of the page (`class` is added to the theme's), for a controller of the whole page |
+| `clear_filters_idle` | `components/Crud/List.html.twig` | the attributes of "clear filters" while no filter is in use: `{hidden: true, disabled: true}`; `{disabled: true}` keeps it in view |
+| `previewBar`, `previewMenu` | `list_preview_footer` | the actions of the preview as buttons (all of them, the main one last) and in a menu (none); set them before `parent()` |
+
+```twig
+{# templates/crud_theme/crud/list.html.twig #}
+{% extends '@CrudTheme.bootstrap5/crud/list.html.twig' %}
+{% set list_attributes = {'data-controller': 'row-keys', 'card:class': 'glass'} %}
+{% set head_attributes = {'data-focus-zone': 'a, button', breadcrumbs: false} %}
+{% block list_actions %}{{ parent() }}<a class="btn btn-sm" href="…">Export</a>{% endblock %}
+```
+
+```twig
+{# templates/crud_theme/components/Crud/List.html.twig: in the preview only the details and the main one as buttons #}
+{% extends '@CrudTheme.bootstrap5/components/Crud/List.html.twig' %}
+{% block list_preview_footer %}
+    {% set previewMenu = previewBar|filter(action => not (action.primary or action.name == 'details')) %}
+    {% set previewBar = previewBar|filter(action => action.primary or action.name == 'details') %}
+    {{ parent() }}
+{% endblock %}
+```
+
+`theme_default` of `panel/base.html.twig` is the colour scheme before any choice: `system` (light or dark as the
+system is), or one of them (`dark`); `theme_script_extra` is more script run before the first paint, after the scheme
+is set (`theme` its name).
 
 The bundle's components (`Ui:*`, `Crud:*`, `Panel:*`) are resolved before the application's templates, so a component
 of yours with the same name (`templates/components/Ui/Modal.html.twig`) would never render. The container refuses
 to build and names it.
 
-A layout of your own extends `@CrudTheme/panel/base.html.twig`. It must include `<twig:Panel:CommandPaletteModal />`,
-`<twig:Ui:Toast id="panel-toast" data-turbo-permanent />` and `<twig:Ui:ConfirmDialog />`, plus the session toasts
-(`app.flashes('toast')`).
+A layout of your own extends `@CrudTheme/panel/layout.html.twig` and changes its `shell` (or a part of it): the
+command palette, the toast, the confirm dialog, the media library and the session toasts stay in `panel_overlays`,
+whatever the bundle adds there later. One extending `@CrudTheme/panel/base.html.twig` instead must include
+`<twig:Panel:CommandPaletteModal />`, `<twig:Ui:Toast id="panel-toast" data-turbo-permanent />` and
+`<twig:Ui:ConfirmDialog />`, plus the session toasts (`app.flashes('toast')`).
 
 Templates that use the `Ui:*` components (`Ui:Widget`, `Ui:PageHead`…) look right in every theme.
 
@@ -221,7 +261,8 @@ What a stylesheet, a test or a theme of yours finds the parts of the panel by, t
 | `data-crud-loading` | what is about to change, while a request is under way |
 
 The attributes `card:*` of Crud:List and Crud:Form go to the panel around the rows or the fields, the attributes
-`preview:*` of Crud:List to its preview drawer; the classes are added to the theme's:
+`preview:*` of Crud:List to its preview drawer, `head:*` of Crud:Form to its title row (Ui:PageHead); the classes are
+added to the theme's:
 
 ```twig
 {{ component('Crud:List', {resource: 'product', 'card:class': 'my-card', 'preview:data-resize': 'preview'}) }}
