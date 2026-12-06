@@ -1521,14 +1521,15 @@ final class CrudBundle extends AbstractBundle
     {
         // Whether the application names entries of its own (read before the configuration is merged with its
         // defaults): "auto" then loads them by the tool that is installed, else the prebuilt assets of the panel.
+        $configs = $this->configsOf($builder, $this->extensionAlias);
         $builder->setParameter('byfareska_crud.entries_configured', array_any(
-            $builder->getExtensionConfig($this->extensionAlias),
+            $configs,
             static fn (array $raw): bool => array_key_exists('entries', $raw),
         ));
 
         // The table of the dashboard layouts, when they are kept by Doctrine.
         $storage = null;
-        foreach ($builder->getExtensionConfig($this->extensionAlias) as $config) {
+        foreach ($configs as $config) {
             $dashboard = $config['dashboard'] ?? null;
             if (is_array($dashboard)) {
                 $storage = $dashboard['storage'] ?? $storage;
@@ -1540,12 +1541,12 @@ final class CrudBundle extends AbstractBundle
         }
         // The tables of files: only when files are enabled, and only those their configuration keeps in Doctrine.
         if ($builder->hasExtension('doctrine')) {
-            $mappings += $this->fileMappings($builder->getExtensionConfig($this->extensionAlias));
+            $mappings += $this->fileMappings($configs);
         }
         if ($mappings !== []) {
             // Into the default entity manager of the application: a configuration of named managers would otherwise
             // get one more, named "default", for the tables alone.
-            $manager = $this->defaultEntityManager($builder->getExtensionConfig('doctrine'));
+            $manager = $this->defaultEntityManager($this->configsOf($builder, 'doctrine'));
             $orm = ['mappings' => $mappings];
             $builder->prependExtensionConfig('doctrine', ['orm' => $manager === null
                 ? $orm
@@ -1559,6 +1560,17 @@ final class CrudBundle extends AbstractBundle
                 $this->getPath() . '/assets' => '@byfareska/crud',
             ]]]);
         }
+    }
+
+    /**
+     * The configurations of an extension as written, those that are arrays: since symfony/dependency-injection 8.2 a
+     * configuration may be any value the root of the extension's tree accepts.
+     *
+     * @return list<array<array-key, mixed>>
+     */
+    private function configsOf(ContainerBuilder $builder, string $extension): array
+    {
+        return array_values(array_filter($builder->getExtensionConfig($extension), is_array(...)));
     }
 
     /**

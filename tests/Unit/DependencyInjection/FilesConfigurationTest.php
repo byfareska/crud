@@ -308,7 +308,7 @@ final class FilesConfigurationTest extends TestCase
         self::assertNotNull($extension);
         $builder->registerExtension($extension);
         $builder->loadFromExtension('byfareska_crud', $config);
-        $extension->load($builder->getExtensionConfig('byfareska_crud'), $builder);
+        $extension->load([$config], $builder);
 
         return $builder;
     }

@@ -108,7 +108,9 @@ final class DoctrineMappingTest extends TestCase
 
         $extension->prepend($builder);
 
-        $orm = $builder->getExtensionConfig('doctrine')[0]['orm'] ?? null;
+        $prepended = $builder->getExtensionConfig('doctrine')[0] ?? null;
+        self::assertIsArray($prepended);
+        $orm = $prepended['orm'] ?? null;
         self::assertIsArray($orm);
 
         /** @var array{mappings?: array<string, mixed>, entity_managers?: array<string, array{mappings?: array<string, mixed>}>} $orm */
