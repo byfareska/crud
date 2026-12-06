@@ -43,6 +43,8 @@ use Twig\Extension\CoreExtension;
             default: '',
             translateChoices: false,
             placeholder: 'panel.widget.clock.city.none',
+            // Hundreds of zones: a field to type the city in (with symfony/ux-autocomplete; a plain list without).
+            searchable: true,
             choicesFrom: TimezoneChoices::NAME,
         ),
     ],

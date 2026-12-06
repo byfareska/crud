@@ -56,7 +56,7 @@ users of every panel can add it to their dashboards, and its live requests are a
 ### Settings
 
 ```php
-settings: [new WidgetSetting('zone', WidgetSettingType::Choice, choicesFrom: 'panel.timezones')],
+settings: [new WidgetSetting('zone', 'app.widget.setting.zone', choicesFrom: 'panel.timezones', searchable: true)],
 ```
 
 | Setting type | Value |
@@ -71,6 +71,8 @@ settings: [new WidgetSetting('zone', WidgetSettingType::Choice, choicesFrom: 'pa
 Whatever the browser sends, the widget receives a value of the right type or the default.
 
 - `validator: FeedUrl::class` checks a value further with a `WidgetSettingValidator` service.
+- `searchable: true` makes a choice a field to type in, its choices filtered (with `symfony/ux-autocomplete`; a plain
+  list without). The zone of the bundle's clock is one.
 - `BoardWidgetChoices` provides choices that depend on the board.
 - `personal: true` keeps a setting out of shared layouts (the text of a note, for example).
 

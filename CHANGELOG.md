@@ -18,6 +18,11 @@
   `Type::getType()`; the mappings the bundle adds to Doctrine have no `alias` (Doctrine ORM 3 has no aliases of
   namespaces).
 
+### Changed
+
+- The second city of the clock (`panel.clock`, the setting `zone`) is a field to type in (`searchable`), its hundreds of
+  zones filtered as you type, with `symfony/ux-autocomplete`; a plain list without it.
+
 ### Added
 
 - The Twig function `crud_form_target(url)` (`PanelExtension::formTarget()`): the action of a form POSTing to an
