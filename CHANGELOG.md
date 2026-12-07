@@ -66,6 +66,9 @@
 - A theme's own `components/Ui/Widget.html.twig` is given the prop `appearance` too: declare it among its props
   (`{% props ..., tone = null, appearance = null %}`), or it is written among the attributes of the card. The bundle's
   widgets give their accent as a prop (`:accent="this.accent"`), so an override of one of their templates should too.
+- The bundle has the components `Ui:Shortcut` and `Ui:ResizeHandle` (BC break for an application with a component of
+  one of these names: it is never drawn, and the container is no longer built - `ComponentCollisionPass` names it).
+  Upgrading: rename yours, or put it into a theme of your own (`byfareska_crud.themes`) to change the bundle's.
 - `DashboardWidgets::all()` holds one widget a key: of two sources yielding the same key, the later one, as
   `available()` already did.
 - The prebuilt assets (`public/panel`) are built again from the bundle's sources: `panel.js` has the controllers of
@@ -154,8 +157,7 @@
   application's own (`lib/keyboard.js`).
 - The component `Ui:Shortcut` (`key`, `mod`): the hint of a shortcut, ⌘ on Apple devices and Ctrl elsewhere (the
   script before the first paint sets `data-platform="apple"`, the rule is in `assets/styles/panel.<theme>.css`), its
-  classes the theme's token `shortcut`. An application's own component `Ui:Shortcut` now collides with it: the
-  container names it, delete or rename yours. The Twig functions `crud_hotkey()`, `crud_shortcut()`, `crud_keys()`,
+  classes the theme's token `shortcut`. The Twig functions `crud_hotkey()`, `crud_shortcut()`, `crud_keys()`,
   `crud_row_key()`, `crud_focus_zone()` and `crud_keyboard()` for a theme's own templates; the hooks
   `data-crud-part="page-previous"` / `"page-next"` on the arrows of the pager. See
   [panels.md](docs/panels.md#keyboard).
@@ -190,9 +192,7 @@
   browser (`panel-widths`) and put back before the first paint. The props `resize` of Ui:Offcanvas (`preview:resize`)
   and `resizable` of Panel:Sidebar do the same for one drawer or menu; `crud_resizable()` names the panels of the
   configuration. Its look is `.crud-resize-handle` of `assets/styles/panel.<theme>.css` (`--crud-resize-color`), and
-  `<html>` has `data-crud-resizing` while it is dragged. An application's own component `Ui:ResizeHandle` now
-  collides with the bundle's: the container names it, delete or rename yours. See
-  [panels.md](docs/panels.md#widths-of-drawers-and-panels).
+  `<html>` has `data-crud-resizing` while it is dragged. See [panels.md](docs/panels.md#widths-of-drawers-and-panels).
 
 ## v0.4.1
 
