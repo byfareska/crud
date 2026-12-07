@@ -187,6 +187,9 @@ use Byfareska\Crud\Routing\PanelLiveUrls;
 use Symfony\Component\DependencyInjection\Reference;
 use Byfareska\Crud\Chart\ChartTimezone;
 use Byfareska\Crud\Chart\TwigChartTimezone;
+use Byfareska\Crud\Translation\ShiftedWallClock;
+use Byfareska\Crud\Translation\WallClock;
+use Byfareska\Crud\Translation\ZoneAwareWallClock;
 use Byfareska\Crud\Panel\ScopeExtension;
 use Byfareska\Crud\Panel\KeyShortcut;
 use Byfareska\Crud\Autocomplete\RelationChoiceLabel;
@@ -1049,6 +1052,17 @@ final class CrudBundle extends AbstractBundle
                         ->end()
                     ->end()
                 ->end()
+                ->enumNode('wall_clock')
+                    ->info(
+                        'How a date is handed to a translation that formats it (crud_wall_clock, time_ago), to show '
+                        . 'the time of the zone of the panel (ChartTimezone): "shift" relabels it to the default zone '
+                        . 'of PHP, the one ICU formats in; "zone_aware" gives the moment in the zone of the panel, for '
+                        . 'a MessageFormatter of the application that formats in the zone shown already. Alias '
+                        . 'WallClock for one of your own.',
+                    )
+                    ->values(['shift', 'zone_aware'])
+                    ->defaultValue('shift')
+                ->end()
                 ->arrayNode('chart')
                     ->addDefaultsIfNotSet()
                     ->children()
@@ -1200,6 +1214,7 @@ final class CrudBundle extends AbstractBundle
      *         widgets: array<string, array<string, mixed>>,
      *     },
      *     chart: array{day_bucket: string|null, stored_timezone: string|null},
+     *     wall_clock: string,
      *     keyboard: array{
      *         enabled: bool,
      *         shortcuts: array<string, string|null>,
@@ -1347,6 +1362,10 @@ final class CrudBundle extends AbstractBundle
         $services->alias(DtoFactory::class, ConstructorDtoFactory::class);
         $services->alias(DashboardKey::class, ParametersDashboardKey::class);
         $services->alias(ChartTimezone::class, TwigChartTimezone::class);
+        $services->alias(WallClock::class, match ($config['wall_clock']) {
+            'zone_aware' => ZoneAwareWallClock::class,
+            default => ShiftedWallClock::class,
+        });
         $services->get(DashboardWidgets::class)->arg('$disabled', $config['dashboard']['disabled_widgets']);
         // Checked against the widgets of #[AsDashboardWidget] by CollectWidgetsPass.
         $services->get(AttributeDashboardWidgets::class)->arg('$overrides', $config['dashboard']['widgets']);

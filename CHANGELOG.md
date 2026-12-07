@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- The date `time_ago` gives a week and more later was formatted in the zone of the server, not in that of the panel
+  (`ChartTimezone`), as the values of type `date` are: it goes through the `WallClock` too.
 - A translation file of a bundle registered before CrudBundle (a module of the application) could not override a text
   of the bundle: the files of the bundles are loaded in the order they are registered. The bundle's own files are now
   loaded first of all (`CrudTranslationsPass`), so every other file of their domain wins.
@@ -55,6 +57,12 @@
 
 ### Added
 
+- `byfareska_crud.wall_clock` and the service `WallClock`: how a date is handed to a translation that formats it
+  (`crud_wall_clock`, the values of type `date` and `day`, `time_ago`) to show the time of the zone of the panel.
+  `shift` (the default, as before) relabels it to the default zone of PHP, the one ICU formats in; `zone_aware`
+  (`ZoneAwareWallClock`) gives the moment in the zone of the panel, for an application whose message formatter formats
+  in the zone shown already - `shift` moved its dates twice. Alias `WallClock` for a rule of your own. See
+  [texts.md](docs/texts.md#dates).
 - Class tokens of a theme: the classes the templates share (the buttons, the panel of a list, a form and the details,
   the head of a list, sorting, the pager, what fades while it loads) are `crud_class('<token>', more)`, the bundle's in
   `templates/<theme>/classes.php`. A theme of the application changes some of them, or adds its own, in

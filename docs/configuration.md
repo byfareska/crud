@@ -52,6 +52,8 @@ byfareska_crud:
         columns: 12
         widgets: {}          # by key, what changes in a widget: { panel.clock: { tone: ~ } }; see dashboards.md
 
+    wall_clock: shift        # shift | zone_aware: how dates reach a translation that formats them (texts.md#dates)
+
     chart:
         day_bucket: ~        # postgresql | mysql | sqlite | a service id; default from the Doctrine platform
         stored_timezone: UTC # the zone date columns are stored in; ~ for PostgreSQL timestamptz

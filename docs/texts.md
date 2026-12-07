@@ -78,6 +78,27 @@ In a template of a theme:
 In PHP, `CrudText::translate($translator, $key, $parameters)`, or `new CrudText($key)` where a
 `TranslatableInterface` is taken (the label of a choice). `CrudText::DOMAIN` is the name of the bundle's domain.
 
+## Dates
+
+A date in a translation (`'{at, date, medium}, {at, time, short}'`) is formatted by ICU in the default zone of PHP,
+whatever zone the date has. The values of type `date` and `day`, and the date `time_ago` gives a week and more later,
+are handed to it through a `WallClock`, so that they show the time of the zone the panel shows times in
+(`ChartTimezone`: the zone of Twig, or yours). In a template of yours:
+
+```twig
+{{ 'app.order.paid_at'|trans({at: order.paidAt|crud_wall_clock}) }}
+{{ login.createdAt|time_ago }}
+```
+
+`byfareska_crud.wall_clock` chooses how:
+
+| Value | |
+| --- | --- |
+| `shift` (default) | the time of the zone of the panel, as a moment of the default zone of PHP: ICU as PHP has it shows that time |
+| `zone_aware` | the same moment, in the zone of the panel: for an application whose message formatter formats in the zone shown already (a decorator of `translator.formatter.default`). `shift` would move such a date twice |
+
+Alias `WallClock` to a class of yours for another rule. A day (`'2026-10-19'`, no time) stays that day in both.
+
 ## Refusals
 
 What is refused (a validation error, a guard, a database constraint) is shown by the `FailureMessage` service with a
