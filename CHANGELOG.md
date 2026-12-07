@@ -20,6 +20,16 @@
   ids of a bulk action and of the version of a versioned entity are converted by the types of the connection, not by
   `Type::getType()`; the mappings the bundle adds to Doctrine have no `alias` (Doctrine ORM 3 has no aliases of
   namespaces).
+- bootstrap5: Esc closes an open drawer (the preview, the menu on a small screen, a Ui:Offcanvas of yours) wherever
+  the focus is - Bootstrap heard it only with the focus inside, so not while the drawer was sliding in nor after a
+  re-render took the focus away - while nothing else (a dialog, a menu) is open over it, and asks `overlay:hide` once;
+  `data-bs-keyboard="false"` keeps it open. On iOS Safari the page under a drawer no longer jumps when it opens: it
+  goes back to where it was, and the focus off the drawer (`lib/overlay.js`).
+- bootstrap5: the menu opened as a drawer on a small screen (`.offcanvas-md`) counts as open: the keys of the page do
+  nothing under it, and it is closed before Turbo keeps a copy of the page, so "back" does not bring it back open and
+  dead.
+- tailwind: the page under an open dialog or drawer no longer scrolls (`:root:has(dialog:modal)` in
+  `assets/styles/panel.tailwind.css`), as under daisyUI's.
 
 ### Changed
 
@@ -121,6 +131,21 @@
 - Blocks of `panel/dashboard.html.twig`: `dashboard_item` (a widget on the grid, given `placement` and `title`),
   `dashboard_item_controls` (its buttons in edit mode) and `dashboard_empty` (the empty dashboard). See
   [panels.md](docs/panels.md#themes).
+- The width of a drawer: the props `width` (any CSS length, never wider than the screen) of Ui:Offcanvas and the
+  theme's token `drawer` (the classes that size it: `w-full max-w-md` in tailwind and daisyui, none in bootstrap5,
+  where the width is `--bs-offcanvas-width`); the preview of a list takes them as `preview:width`. The drawers are
+  drawn as before.
+- Resizable panels, `byfareska_crud.resizable` (none by default): `sidebar` (the menu), `preview` (the preview drawer
+  of a list) and names of your own get an edge that is dragged, or moved with ← / → (Shift: further), Home / End, and
+  Enter or a double click back to the theme's width - `Ui:ResizeHandle` (`name`, `edge`, `controls`), a separator
+  with `aria-controls` and `aria-valuenow` / `-min` / `-max`, driven by the new `resize` controller. The width is the
+  custom property `--crud-width-<name>` of `<html>`, kept between the panel's limits by its style, remembered in the
+  browser (`panel-widths`) and put back before the first paint. The props `resize` of Ui:Offcanvas (`preview:resize`)
+  and `resizable` of Panel:Sidebar do the same for one drawer or menu; `crud_resizable()` names the panels of the
+  configuration. Its look is `.crud-resize-handle` of `assets/styles/panel.<theme>.css` (`--crud-resize-color`), and
+  `<html>` has `data-crud-resizing` while it is dragged. An application's own component `Ui:ResizeHandle` now
+  collides with the bundle's: the container names it, delete or rename yours. See
+  [panels.md](docs/panels.md#widths-of-drawers-and-panels).
 
 ## v0.4.1
 

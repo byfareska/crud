@@ -10,6 +10,8 @@ ui:
         cancel: Cancelar
         confirm: Confirmar
         close: Fechar
+    resize:
+        handle: 'Alterar a largura'
     list:
         shown_html: '{shown, plural, =0 {Mostrando <strong>0</strong> de {total, number}} =1 {Mostrando <strong>{from, number}</strong> de {total, number}} other {Mostrando <strong>{from, number}–{to, number}</strong> de {total, number}}}'
         shown_more_html: 'A mostrar <strong>{from, number}–{to, number}</strong> de mais de {total, number}'

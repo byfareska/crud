@@ -22,6 +22,7 @@ byfareska_crud:
     frame_options: SAMEORIGIN   # X-Frame-Options of the panels' responses: SAMEORIGIN | DENY | false (see panels.md)
 
     preview: true            # a click on a row opens the preview drawer; AsCrud "preview" per resource
+    resizable: []            # panels whose edge is dragged: [sidebar, preview] and names of yours (see below)
     per_page: [15, 30, 50, 100]
     default_per_page: ~      # null = the first of per_page
     form:
@@ -110,6 +111,22 @@ The parts, each only while `enabled`:
 The controllers (`hotkey`, `row-keys`, `focus-zones`, and the digits of `tabs`) are registered with the others
 (`registerControllers()`); a theme of yours draws the same with the Twig functions of
 [panels.md](panels.md#keyboard).
+
+## Resizable panels (`resizable`)
+
+The panels named get an edge that is dragged to change their width, remembered in the browser and put back before the
+first paint: `sidebar` (the menu, from 12rem to 30rem), `preview` (the preview drawer of a list, from 20rem to the
+whole screen). The edge is a separator for the keyboard too: ← / → move it (Shift: further), Home / End to the
+smallest and the largest width, Enter - or a double click - back to the theme's width.
+
+```yaml
+byfareska_crud:
+    resizable: [sidebar, preview]
+```
+
+A name of your own (lower case letters, digits, `_`, `-`) is for a panel of your templates (`Ui:ResizeHandle`, the
+`resize` of `Ui:Offcanvas`): naming it here puts its width back before the first paint as well. See
+[panels.md](panels.md#widths-of-drawers-and-panels).
 
 ## Panels (`scopes`)
 

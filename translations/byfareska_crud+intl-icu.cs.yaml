@@ -10,6 +10,8 @@ ui:
         cancel: Zrušit
         confirm: Potvrdit
         close: Zavřít
+    resize:
+        handle: 'Změnit šířku'
     list:
         shown_html: '{shown, plural, =0 {Zobrazeno <strong>0</strong> z {total, number}} =1 {Zobrazeno <strong>{from, number}</strong> z {total, number}} other {Zobrazeno <strong>{from, number}–{to, number}</strong> z {total, number}}}'
         shown_more_html: 'Zobrazeno <strong>{from, number}–{to, number}</strong> z více než {total, number}'

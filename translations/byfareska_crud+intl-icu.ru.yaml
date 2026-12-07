@@ -10,6 +10,8 @@ ui:
         cancel: Отмена
         confirm: Подтвердить
         close: Закрыть
+    resize:
+        handle: 'Изменить ширину'
     list:
         shown_html: '{shown, plural, =0 {Показано <strong>0</strong> из {total, number}} =1 {Показано <strong>{from, number}</strong> из {total, number}} other {Показано <strong>{from, number}–{to, number}</strong> из {total, number}}}'
         shown_more_html: 'Показано <strong>{from, number}–{to, number}</strong> из более чем {total, number}'

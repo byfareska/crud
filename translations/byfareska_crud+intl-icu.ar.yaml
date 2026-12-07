@@ -10,6 +10,8 @@ ui:
         cancel: إلغاء
         confirm: تأكيد
         close: إغلاق
+    resize:
+        handle: 'تغيير العرض'
     list:
         shown_html: '{shown, plural, =0 {عرض <strong>0</strong> من {total, number}} =1 {عرض <strong>{from, number}</strong> من {total, number}} other {عرض <strong>{from, number}–{to, number}</strong> من {total, number}}}'
         shown_more_html: 'عرض <strong>{from, number}–{to, number}</strong> من أكثر من {total, number}'

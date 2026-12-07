@@ -10,6 +10,8 @@ ui:
         cancel: বাতিল করুন
         confirm: নিশ্চিত করুন
         close: বন্ধ করুন
+    resize:
+        handle: 'প্রস্থ পরিবর্তন করুন'
     list:
         shown_html: '{shown, plural, =0 {{total, number}টির মধ্যে <strong>0</strong>টি দেখানো হচ্ছে} =1 {{total, number}টির মধ্যে <strong>{from, number}</strong> নম্বর দেখানো হচ্ছে} other {{total, number}টির মধ্যে <strong>{from, number}–{to, number}</strong> দেখানো হচ্ছে}}'
         shown_more_html: '{total, number}-এর বেশির মধ্যে <strong>{from, number}–{to, number}</strong> দেখানো হচ্ছে'

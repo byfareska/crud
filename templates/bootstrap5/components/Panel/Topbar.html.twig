@@ -10,8 +10,9 @@
 {% set home = panel_scope().homeRoute %}
 <header {{ attributes.defaults({class: 'navbar sticky-top bg-dark flex-nowrap p-0 shadow-sm', 'data-bs-theme': 'dark'}) }}>
     {% block brand %}
-    {# As wide as the menu under it (Panel:Sidebar); narrower on a small screen, when the bar needs the room. #}
-    <a class="navbar-brand me-0 px-3 py-3 fs-6 fw-semibold d-flex align-items-center gap-2 text-truncate" style="width: 15rem"{% if home %} href="{{ path(home) }}"{% endif %}>
+    {# As wide as the menu under it (Panel:Sidebar), also as its edge is dragged (byfareska_crud.resizable "sidebar");
+       narrower on a small screen, when the bar needs the room. #}
+    <a class="navbar-brand me-0 px-3 py-3 fs-6 fw-semibold d-flex align-items-center gap-2 text-truncate" style="width: {{ 'sidebar' in crud_resizable() ? 'clamp(12rem, var(--crud-width-sidebar, 15rem), 30rem)' : '15rem' }}"{% if home %} href="{{ path(home) }}"{% endif %}>
         {{ crud_icon(panel_scope().icon, 'text-primary fs-5') }} {{ panel_brand() }}
     </a>
     {% endblock %}

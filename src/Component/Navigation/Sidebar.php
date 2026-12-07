@@ -17,13 +17,19 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
  * The menu of the panel of the page.
  */
 #[AsTwigComponent('Panel:Sidebar', template: 'components/Panel/Sidebar.html.twig')]
-final readonly class Sidebar
+final class Sidebar
 {
+    /**
+     * Whether its width is dragged by its edge (Ui:ResizeHandle "sidebar"); null = whether byfareska_crud.resizable
+     * names "sidebar".
+     */
+    public ?bool $resizable = null;
+
     public function __construct(
-        private Navigation $navigation,
-        private Scopes $scopes,
-        private RequestStack $requestStack,
-        private CurrentCrud $currentCrud,
+        private readonly Navigation $navigation,
+        private readonly Scopes $scopes,
+        private readonly RequestStack $requestStack,
+        private readonly CurrentCrud $currentCrud,
     ) {
     }
 

@@ -25,6 +25,8 @@ return [
     'button.menu_item' => 'dropdown-item',
     // The cross closing a drawer.
     'button.close' => 'btn-close',
+    // The box of a drawer (Ui:Offcanvas, the preview of a list): none, its width is --bs-offcanvas-width ("width").
+    'drawer' => '',
     // A count next to a label (the active filters).
     'badge' => 'badge rounded-pill text-bg-primary',
     // The panel of a list, a form, the details of a record; its padding.

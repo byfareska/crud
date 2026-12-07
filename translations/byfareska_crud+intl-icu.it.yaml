@@ -10,6 +10,8 @@ ui:
         cancel: Annulla
         confirm: Conferma
         close: Chiudi
+    resize:
+        handle: 'Modifica la larghezza'
     list:
         shown_html: '{shown, plural, =0 {Visualizzati <strong>0</strong> di {total, number}} =1 {Visualizzato <strong>{from, number}</strong> di {total, number}} other {Visualizzati <strong>{from, number}–{to, number}</strong> di {total, number}}}'
         shown_more_html: 'Visualizzati <strong>{from, number}–{to, number}</strong> di oltre {total, number}'

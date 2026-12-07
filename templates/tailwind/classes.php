@@ -35,6 +35,8 @@ return [
         . 'dark:hover:bg-white/10',
     // The cross closing a drawer.
     'button.close' => 'rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/10',
+    // The size of a drawer (Ui:Offcanvas, the preview of a list); a "width" given to it wins.
+    'drawer' => 'w-full max-w-md',
     // A count next to a label (the active filters).
     'badge' => 'rounded-full bg-indigo-600 px-1.5 text-xs text-white',
     // The panel of a list, a form, the details of a record; its padding.

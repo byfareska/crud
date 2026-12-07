@@ -10,6 +10,8 @@ ui:
         cancel: Annuler
         confirm: Confirmer
         close: Fermer
+    resize:
+        handle: 'Modifier la largeur'
     list:
         shown_html: '{shown, plural, =0 {Affichage de <strong>0</strong> sur {total, number}} =1 {Affichage de <strong>{from, number}</strong> sur {total, number}} other {Affichage de <strong>{from, number}–{to, number}</strong> sur {total, number}}}'
         shown_more_html: 'Affichage de <strong>{from, number}–{to, number}</strong> sur plus de {total, number}'

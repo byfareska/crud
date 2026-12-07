@@ -1,7 +1,14 @@
-{# A drawer (<dialog> at the edge). Open it with <button commandfor="id" command="show-modal">; blocks: content, footer. #}
-{% props id, title, subtitle = null, placement = 'end' %}
+{#
+    A drawer (<dialog> at the edge). Open it with <button commandfor="id" command="show-modal">; blocks: content, footer.
+    "width" is its width, any of CSS ("40rem"), never wider than the screen; else the theme's token "drawer" sizes it
+    (w-full max-w-md). "resize" is the name its width is remembered under once its edge is dragged (Ui:ResizeHandle, at
+    the edge facing the page): from 20rem to the whole screen, "width" (28rem) at first.
+#}
+{% props id, title, subtitle = null, placement = 'end', width = null, resize = null %}
+{% set size = resize ? 'max(20rem, var(--crud-width-' ~ resize ~ ', ' ~ (width ?? '28rem') ~ '))' : width %}
 <dialog {{ attributes.defaults({
-    class: 'fixed inset-y-0 m-0 h-dvh max-h-none w-full max-w-md ' ~ (placement == 'start' ? 'start-0 end-auto' : 'end-0 start-auto') ~ ' flex-col bg-white p-0 text-gray-900 shadow-xl open:flex backdrop:bg-gray-950/50 dark:bg-gray-900 dark:text-gray-100',
+    class: 'fixed inset-y-0 m-0 h-dvh max-h-none ' ~ crud_class('drawer', (placement == 'start' ? 'start-0 end-auto' : 'end-0 start-auto') ~ ' flex-col bg-white p-0 text-gray-900 shadow-xl open:flex backdrop:bg-gray-950/50 dark:bg-gray-900 dark:text-gray-100'),
+    style: size ? 'max-width: ' ~ size : null,
     id: id,
     closedby: 'any',
     'aria-labelledby': id ~ '-title',
@@ -19,4 +26,5 @@
     {% if footer|trim is not empty %}
         <div class="flex flex-wrap gap-2 border-t border-gray-200 p-4 dark:border-white/10">{{ footer }}</div>
     {% endif %}
+    {% if resize %}<twig:Ui:ResizeHandle :name="resize" :edge="placement == 'start' ? 'end' : 'start'" :controls="id" />{% endif %}
 </dialog>

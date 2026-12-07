@@ -10,6 +10,8 @@ ui:
         cancel: キャンセル
         confirm: 確認
         close: 閉じる
+    resize:
+        handle: '幅を変更'
     list:
         shown_html: '{shown, plural, =0 {{total, number} 件中 <strong>0</strong> 件を表示} =1 {{total, number} 件中 <strong>{from, number}</strong> 件目を表示} other {{total, number} 件中 <strong>{from, number}–{to, number}</strong> 件を表示}}'
         shown_more_html: '{total, number} 件以上中 <strong>{from, number}–{to, number}</strong> 件を表示'

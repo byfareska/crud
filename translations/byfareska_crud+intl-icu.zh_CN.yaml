@@ -10,6 +10,8 @@ ui:
         cancel: 取消
         confirm: 确认
         close: 关闭
+    resize:
+        handle: '调整宽度'
     list:
         shown_html: '{shown, plural, =0 {显示第 <strong>0</strong> 条，共 {total, number} 条} =1 {显示第 <strong>{from, number}</strong> 条，共 {total, number} 条} other {显示第 <strong>{from, number}–{to, number}</strong> 条，共 {total, number} 条}}'
         shown_more_html: '显示超过 {total, number} 条中的 <strong>{from, number}–{to, number}</strong>'

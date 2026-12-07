@@ -236,6 +236,7 @@ templates. A token no theme has is an error.
 | `button.icon` | a button of only an icon: the actions of a row (`action_row`, its tone added) and their menu |
 | `button.menu_item` | an item of a menu (`action_menu`, the dashboard's) |
 | `button.close` | the close button of a drawer (Ui:Offcanvas) |
+| `drawer` | what sizes a drawer (Ui:Offcanvas, the preview of a list): `w-full max-w-md` in tailwind and daisyui, none in bootstrap5 (`--bs-offcanvas-width`); its `width` wins |
 | `card`, `card.body` | the panel of a list, a form, the details of a record, and its padding |
 | `toolbar`, `toolbar.button` | the head of a list, and its "clear filters" |
 | `toolbar.toggle`, `toolbar.toggle.open`, `toolbar.toggle.closed` | the button of the filters, and what it gets while they are open or closed |
@@ -263,6 +264,8 @@ What a stylesheet, a test or a theme of yours finds the parts of the panel by, t
 | `crud-shortcut` | the hint of a keyboard shortcut (Ui:Shortcut); `crud-shortcut-apple` / `crud-shortcut-other` its ⌘ and Ctrl |
 | `data-crud-loading` | what is about to change, while a request is under way |
 | `data-widget="<key>"` | a widget on the grid of a dashboard |
+| `crud-resize-handle`, `data-edge` | the edge of a resizable panel (Ui:ResizeHandle), and the side of the panel it lies on; `crud-resize-handle-beside` when it stands next to the panel |
+| `--crud-width-<name>`, `data-crud-resizing` | on `<html>`: the width of a resizable panel, and the attribute while an edge is dragged |
 | `data-tone`, `data-appearance`, `--crud-widget-accent` | the hints of a widget's card (Ui:Widget), and the colour of its icon when a stylesheet sets it (see [dashboards.md](dashboards.md#how-a-widget-is-drawn)) |
 
 The attributes `card:*` of Crud:List and Crud:Form go to the panel around the rows or the fields, the attributes
@@ -315,6 +318,47 @@ A shortcut is the name of one (`'save'`, or one of yours in `keyboard.shortcuts`
 | `panel/dashboard.html.twig` | `dashboard_add`, `dashboard_edit`, `dashboard_done` |
 | `components/Panel/CommandPaletteModal.html.twig`, `components/Panel/Topbar.html.twig` | `palette` on the dialog, said by its triggers and shown on the wide one |
 | `components/Panel/Sidebar.html.twig`, `components/Ui/PageHead.html.twig`, `panel/base.html.twig` | the zones of the menu and the title row; `<body>` has the `focus-zones` controller |
+
+### Widths of drawers and panels
+
+`Ui:Offcanvas` is as wide as its `width` (any CSS length: `40rem`, `min(60ch, 90vw)`), never wider than the screen,
+else as the theme's token `drawer` makes it (bootstrap5 32rem, tailwind and daisyui 28rem). The preview of a list
+takes it as `preview:width`, from a page of a theme of yours too:
+
+```twig
+{# templates/crud_theme/crud/list.html.twig #}
+{% extends '@CrudTheme.daisyui/crud/list.html.twig' %}
+{% set list_attributes = {'preview:width': '40rem'} %}
+```
+
+The menu and the preview drawer get an edge to drag with `byfareska_crud.resizable` (see
+[configuration.md](configuration.md#resizable-panels-resizable)); one drawer or menu of a theme of yours with a prop:
+
+| | |
+| --- | --- |
+| `Ui:Offcanvas` `resize: '<name>'` | its edge facing the page; from 20rem up, `width` at first (`preview:resize` of Crud:List) |
+| `Panel:Sidebar` `resizable: true` / `false` | its edge, from `md` (bootstrap5) or `lg` up; null: as the configuration says |
+| `Ui:ResizeHandle` `name`, `edge`, `controls` | the edge of a panel of yours: `edge` is `end` or `start`, `controls` the id of the panel (else its parent) |
+
+The edge (`role="separator"`, the `resize` controller) writes the width to `--crud-width-<name>` on `<html>` and
+remembers it in the browser (`localStorage` `panel-widths`); the panel's style keeps it inside its limits, and the
+width remembered is the one it really took:
+
+```twig
+<section id="notes" style="position: relative; width: clamp(14rem, var(--crud-width-notes, 20rem), 40rem)">
+    …
+    <twig:Ui:ResizeHandle name="notes" controls="notes" />
+</section>
+```
+
+Its look is `.crud-resize-handle` in the theme's stylesheet (`assets/styles/panel.<theme>.css`): a line in
+`--crud-resize-color` on hover and focus, over the edge (inside it in a `<dialog>`).
+
+### Drawers and dialogs
+
+In bootstrap5 Esc closes an open drawer wherever the focus is, as a `<dialog>` of tailwind and daisyui does, while no
+dialog or menu is open over it (`data-bs-keyboard="false"` keeps it open); a closing asks `overlay:hide` first, once.
+The page under a dialog or a drawer does not scroll, and on iOS it does not jump when a drawer opens.
 
 ## Icons
 

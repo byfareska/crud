@@ -10,6 +10,8 @@ ui:
         cancel: İptal
         confirm: Onayla
         close: Kapat
+    resize:
+        handle: 'Genişliği değiştir'
     list:
         shown_html: '{shown, plural, =0 {{total, number} kayıttan <strong>0</strong> gösteriliyor} =1 {{total, number} kayıttan <strong>{from, number}</strong> gösteriliyor} other {{total, number} kayıttan <strong>{from, number}–{to, number}</strong> gösteriliyor}}'
         shown_more_html: '{total, number} üzeri kayıttan <strong>{from, number}–{to, number}</strong> gösteriliyor'

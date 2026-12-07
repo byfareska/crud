@@ -26,6 +26,8 @@ return [
     'button.menu_item' => 'flex w-full items-center gap-2 text-start',
     // The cross closing a drawer.
     'button.close' => 'btn btn-ghost btn-sm btn-square',
+    // The size of the box of a drawer (Ui:Offcanvas, the preview of a list); a "width" given to it wins.
+    'drawer' => 'w-full max-w-md',
     // A count next to a label (the active filters).
     'badge' => 'badge badge-primary badge-sm',
     // The panel of a list, a form, the details of a record; its padding.

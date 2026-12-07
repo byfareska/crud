@@ -271,7 +271,7 @@
         {% endblock %}
     </section>
 
-    {# The preview drawer of a record. #}
+    {# The preview drawer of a record: preview:width, preview:resize (or byfareska_crud.resizable "preview") - see Ui:Offcanvas. #}
     {% block list_preview %}
     {% if hasPreview %}
         {# Rendered here, not inside the component: a block of this template is one the template extending it may change. #}
@@ -317,7 +317,7 @@
             data-live-action-param="closePreview"
             data-overlay-open-value="{{ preview ? 'true' : 'false' }}"
             data-loading="{{ crud_loading('action(preview)', 'loading.preview') }}"
-            {{ ...attributes.nested('preview').defaults({class: 'crud-preview'}).all() }}
+            {{ ...attributes.nested('preview').defaults({class: 'crud-preview'}|merge('preview' in crud_resizable() ? {resize: 'preview'} : {})).all() }}
         >
             {% if preview %}
                 <twig:Crud:Details :layout="crud_details_layout(crud, preview, true)" />

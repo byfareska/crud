@@ -38,6 +38,15 @@
                 // An Apple device: Ui:Shortcut shows ⌘ there, else Ctrl.
                 var platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
                 if (/mac|iphone|ipad|ipod/i.test(platform)) { document.documentElement.setAttribute('data-platform', 'apple'); }
+{% if crud_resizable() is not empty %}
+                // The widths of the panels dragged before (resize controller, byfareska_crud.resizable): --crud-width-<name>.
+                try {
+                    var widths = JSON.parse(localStorage.getItem('panel-widths')) || {};
+                    {{ crud_resizable()|json_encode|raw }}.forEach(function (name) {
+                        if (widths[name] > 0) { document.documentElement.style.setProperty('--crud-width-' + name, Math.round(widths[name]) + 'px'); }
+                    });
+                } catch (e) {}
+{% endif %}
 {% if block('theme_script_extra')|trim is not empty %}
                 {{ block('theme_script_extra') }}
 {% endif %}

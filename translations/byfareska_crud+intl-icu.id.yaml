@@ -10,6 +10,8 @@ ui:
         cancel: Batal
         confirm: Konfirmasi
         close: Tutup
+    resize:
+        handle: 'Ubah lebar'
     list:
         shown_html: '{shown, plural, =0 {Menampilkan <strong>0</strong> dari {total, number}} =1 {Menampilkan <strong>{from, number}</strong> dari {total, number}} other {Menampilkan <strong>{from, number}–{to, number}</strong> dari {total, number}}}'
         shown_more_html: 'Menampilkan <strong>{from, number}–{to, number}</strong> dari lebih dari {total, number}'

@@ -10,6 +10,8 @@ ui:
         cancel: Hủy
         confirm: Xác nhận
         close: Đóng
+    resize:
+        handle: 'Thay đổi độ rộng'
     list:
         shown_html: '{shown, plural, =0 {Đang hiển thị <strong>0</strong> trên {total, number}} =1 {Đang hiển thị <strong>{from, number}</strong> trên {total, number}} other {Đang hiển thị <strong>{from, number}–{to, number}</strong> trên {total, number}}}'
         shown_more_html: 'Đang hiển thị <strong>{from, number}–{to, number}</strong> trong hơn {total, number}'

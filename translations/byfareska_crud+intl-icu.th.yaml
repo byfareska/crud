@@ -10,6 +10,8 @@ ui:
         cancel: ยกเลิก
         confirm: ยืนยัน
         close: ปิด
+    resize:
+        handle: 'เปลี่ยนความกว้าง'
     list:
         shown_html: '{shown, plural, =0 {แสดง <strong>0</strong> จาก {total, number}} =1 {แสดง <strong>{from, number}</strong> จาก {total, number}} other {แสดง <strong>{from, number}–{to, number}</strong> จาก {total, number}}}'
         shown_more_html: 'แสดง <strong>{from, number}–{to, number}</strong> จากมากกว่า {total, number}'

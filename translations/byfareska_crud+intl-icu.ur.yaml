@@ -10,6 +10,8 @@ ui:
         cancel: منسوخ کریں
         confirm: تصدیق کریں
         close: بند کریں
+    resize:
+        handle: 'چوڑائی تبدیل کریں'
     list:
         shown_html: '{shown, plural, =0 {{total, number} میں سے <strong>0</strong> دکھائے جا رہے ہیں} =1 {{total, number} میں سے <strong>{from, number}</strong> دکھایا جا رہا ہے} other {{total, number} میں سے <strong>{from, number}–{to, number}</strong> دکھائے جا رہے ہیں}}'
         shown_more_html: '{total, number} سے زیادہ میں سے <strong>{from, number}–{to, number}</strong> دکھائے جا رہے ہیں'

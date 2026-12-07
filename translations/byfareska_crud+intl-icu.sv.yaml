@@ -10,6 +10,8 @@ ui:
         cancel: Avbryt
         confirm: Bekräfta
         close: Stäng
+    resize:
+        handle: 'Ändra bredden'
     list:
         shown_html: '{shown, plural, =0 {Visar <strong>0</strong> av {total, number}} =1 {Visar <strong>{from, number}</strong> av {total, number}} other {Visar <strong>{from, number}–{to, number}</strong> av {total, number}}}'
         shown_more_html: 'Visar <strong>{from, number}–{to, number}</strong> av fler än {total, number}'

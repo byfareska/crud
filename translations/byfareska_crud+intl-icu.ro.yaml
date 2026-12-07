@@ -10,6 +10,8 @@ ui:
         cancel: Anulează
         confirm: Confirmă
         close: Închide
+    resize:
+        handle: 'Modifică lățimea'
     list:
         shown_html: '{shown, plural, =0 {Se afișează <strong>0</strong> din {total, number}} =1 {Se afișează <strong>{from, number}</strong> din {total, number}} other {Se afișează <strong>{from, number}–{to, number}</strong> din {total, number}}}'
         shown_more_html: 'Se afișează <strong>{from, number}–{to, number}</strong> din peste {total, number}'

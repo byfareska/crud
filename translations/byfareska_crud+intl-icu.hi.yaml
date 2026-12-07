@@ -10,6 +10,8 @@ ui:
         cancel: रद्द करें
         confirm: पुष्टि करें
         close: बंद करें
+    resize:
+        handle: 'चौड़ाई बदलें'
     list:
         shown_html: '{shown, plural, =0 {{total, number} में से <strong>0</strong> दिखाए जा रहे हैं} =1 {{total, number} में से <strong>{from, number}</strong> दिखाया जा रहा है} other {{total, number} में से <strong>{from, number}–{to, number}</strong> दिखाए जा रहे हैं}}'
         shown_more_html: '{total, number} से अधिक में से <strong>{from, number}–{to, number}</strong> दिखाए जा रहे हैं'

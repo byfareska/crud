@@ -347,6 +347,21 @@ final class CrudBundle extends AbstractBundle
                     )
                     ->defaultTrue()
                 ->end()
+                ->arrayNode('resizable')
+                    ->info(
+                        'The panels whose width is dragged by their edge (or set with the arrow keys on it), '
+                        . 'remembered in the browser: "sidebar" (the menu), "preview" (the preview drawer of a list) '
+                        . 'and names of your own (Ui:ResizeHandle, the "resize" of Ui:Offcanvas), whose remembered '
+                        . 'width is then put back before the first paint. None by default.',
+                    )
+                    ->scalarPrototype()
+                        ->validate()
+                            ->ifTrue(static fn (mixed $name): bool => !is_string($name)
+                                || preg_match(PanelExtension::RESIZABLE_NAME, $name) !== 1)
+                            ->thenInvalid('%s is not the name of a panel ("sidebar", "preview", "my_list").')
+                        ->end()
+                    ->end()
+                ->end()
                 ->arrayNode('per_page')
                     ->info(
                         'How many records a page of a list can have, to choose from below it, for a resource that '
@@ -1155,6 +1170,7 @@ final class CrudBundle extends AbstractBundle
      *     layout: string,
      *     icon_template: string,
      *     preview: bool,
+     *     resizable: list<string>,
      *     paths: array{new: string, edit: string, page: string},
      *     per_page: list<int>,
      *     default_per_page: int|null,
@@ -1219,6 +1235,7 @@ final class CrudBundle extends AbstractBundle
         $parameters->set('byfareska_crud.layout', $config['layout']);
         $parameters->set('byfareska_crud.icon_template', $config['icon_template']);
         $parameters->set('byfareska_crud.preview', $config['preview']);
+        $parameters->set('byfareska_crud.resizable', array_values(array_unique($config['resizable'])));
         $parameters->set('byfareska_crud.per_page', array_values($config['per_page']));
         $parameters->set('byfareska_crud.default_per_page', $config['default_per_page']);
         $parameters->set('byfareska_crud.form.save', $config['form']['save']);

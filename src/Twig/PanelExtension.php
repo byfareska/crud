@@ -21,8 +21,9 @@ use Twig\TwigFunction;
 /**
  * What the templates of the panel know of it: its name (panel_name), the panel of the page (panel_scope()) and its
  * Vite entries (panel_entries()), the resource and record the page is of (crud_context(): a CrudContext or null), the
- * theme in use (crud_theme()) and its classes (crud_class(), crud_loading()), crud_attrs() for attributes given as an
- * array, and crud_form_target() for a form POSTing to an address with a query.
+ * theme in use (crud_theme()) and its classes (crud_class(), crud_loading()), the panels whose width is dragged
+ * (crud_resizable()), crud_attrs() for attributes given as an array, and crud_form_target() for a form POSTing to an
+ * address with a query.
  */
 final class PanelExtension extends AbstractExtension implements GlobalsInterface
 {
@@ -31,6 +32,12 @@ final class PanelExtension extends AbstractExtension implements GlobalsInterface
 
     /** What crud_loading() puts on what is about to change while a request is under way, whatever the theme. */
     public const string LOADING_ATTRIBUTE = 'data-crud-loading';
+
+    /**
+     * What the name of a panel whose width is dragged is (byfareska_crud.resizable): it is a part of the custom
+     * property the width is written to (--crud-width-<name>) and the key it is remembered under.
+     */
+    public const string RESIZABLE_NAME = '/^[a-z][a-z0-9_-]*$/';
 
     /** The icon template of the theme in use: Bootstrap Icons by name. */
     public const string DEFAULT_ICON_TEMPLATE = '@CrudTheme/crud/icon.html.twig';
@@ -46,6 +53,9 @@ final class PanelExtension extends AbstractExtension implements GlobalsInterface
         private readonly bool $files = false,
         #[Autowire(param: 'byfareska_crud.icon_template')]
         private readonly string $iconTemplate = self::DEFAULT_ICON_TEMPLATE,
+        /** @var list<string> */
+        #[Autowire(param: 'byfareska_crud.resizable')]
+        private readonly array $resizable = [],
     ) {
     }
 
@@ -83,6 +93,8 @@ final class PanelExtension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('crud_class', $this->classes(...)),
             // The data-loading of what is about to change: the theme's class of it and data-crud-loading.
             new TwigFunction('crud_loading', $this->loading(...)),
+            // The panels whose width is dragged by their edge (byfareska_crud.resizable): "sidebar", "preview"...
+            new TwigFunction('crud_resizable', fn (): array => $this->resizable),
             new TwigFunction('crud_attrs', $this->attributes(...), ['is_safe' => ['html']]),
             // The one signed in, as the menu shows them (PanelAccount) - also without Symfony Security.
             new TwigFunction('panel_account', fn (): PanelAccount => $this->account),

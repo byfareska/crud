@@ -10,6 +10,8 @@ ui:
         cancel: Скасувати
         confirm: Підтвердити
         close: Закрити
+    resize:
+        handle: 'Змінити ширину'
     list:
         shown_html: '{shown, plural, =0 {Показано <strong>0</strong> з {total, number}} =1 {Показано <strong>{from, number}</strong> з {total, number}} other {Показано <strong>{from, number}–{to, number}</strong> з {total, number}}}'
         shown_more_html: 'Показано <strong>{from, number}–{to, number}</strong> з понад {total, number}'

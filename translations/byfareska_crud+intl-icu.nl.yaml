@@ -10,6 +10,8 @@ ui:
         cancel: Annuleren
         confirm: Bevestigen
         close: Sluiten
+    resize:
+        handle: 'Breedte wijzigen'
     list:
         shown_html: '{shown, plural, =0 {<strong>0</strong> van {total, number} getoond} =1 {<strong>{from, number}</strong> van {total, number} getoond} other {<strong>{from, number}–{to, number}</strong> van {total, number} getoond}}'
         shown_more_html: '<strong>{from, number}–{to, number}</strong> van meer dan {total, number}'
