@@ -64,6 +64,12 @@
   widgets give their accent as a prop (`:accent="this.accent"`), so an override of one of their templates should too.
 - `DashboardWidgets::all()` holds one widget a key: of two sources yielding the same key, the later one, as
   `available()` already did.
+- The prebuilt assets (`public/panel`) are built again from the bundle's sources: `panel.js` has the controllers of
+  the keyboard and of the resizable panels, `panel.css` their styles and the classes the templates have taken on. The
+  stylesheet holds only the classes of the bundle's templates now (355 kB in place of 612 kB): the one it replaces
+  also had nearly 900 classes of daisyUI and Tailwind no template uses (`chat-bubble`, `hero`, `bg-cover` ...), which a
+  template of the application could use by chance. Upgrading: a template of yours with classes of its own builds its
+  own stylesheet (`entries`, see [assets.md](docs/assets.md)), as it always should have.
 
 ### Added
 
