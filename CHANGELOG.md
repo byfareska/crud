@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- The edit page of a Doctrine resource with a list of enums (a `simple_array` or `json` column with an `enumType`) and
+  a guessed form failed (`Unable to dehydrate value of type "array" for property "formValues"`): Doctrine guesses a
+  collection of text fields for the column, which held the enums as they were. The field is a choice of the enum's
+  cases now (`EnumType`, `multiple`), saved as a list of them.
 - The date `time_ago` gives a week and more later was formatted in the zone of the server, not in that of the panel
   (`ChartTimezone`), as the values of type `date` are: it goes through the `WallClock` too.
 - A translation file of a bundle registered before CrudBundle (a module of the application) could not override a text

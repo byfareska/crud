@@ -58,6 +58,8 @@ Without a form type, the form is built from the mapping:
   with the same names as its parameters (`new Product(string $name, Category $category)`). If a required parameter has
   no field, the form fails when it is built and the error names the parameter.
 - **Relations** are choices of the related entity, labelled as in the list (see "Relations" below).
+- **Enums** are choices of their cases (Symfony's `EnumType`), labelled by their `trans()` when they implement
+  `TranslatableInterface`. A list of them (a `simple_array` or `json` column with an `enumType`) is a choice of many.
 
 When the add form and the edit form must differ:
 

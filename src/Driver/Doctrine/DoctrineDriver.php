@@ -39,6 +39,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
@@ -95,6 +96,9 @@ final readonly class DoctrineDriver implements CrudDriver, ListsIds, PrefillsFor
 
     /** Columns of a day, no time: printed as such (TypedValue "day"). */
     private const array DAY_TYPES = ['date', 'date_immutable'];
+
+    /** Columns of a list: with an enumType, a list of its enum. */
+    private const array LIST_TYPES = ['simple_array', 'json'];
 
     /**
      * @param iterable<DoctrineListExtension> $extensions
@@ -451,7 +455,15 @@ final readonly class DoctrineDriver implements CrudDriver, ListsIds, PrefillsFor
         );
         foreach ($fields as $field) {
             // No type: guessed from the mapping (a relation is a choice of the other entity).
+            $type = null;
             $options = ['label' => $crud->key(sprintf('field.%s.name', $field))];
+            $enumList = $this->enumList($metadata, $field);
+            if ($enumList !== null) {
+                // A list of enums (simple_array, json with an enumType) is a choice of its cases: Doctrine guesses a
+                // collection of text fields, which can hold no enum - nor can the live form.
+                $type = EnumType::class;
+                $options += ['class' => $enumList, 'multiple' => true, 'required' => !$metadata->isNullable($field)];
+            }
             if ($metadata->hasAssociation($field)) {
                 // A choice of every related entity, or a field to search in with symfony/ux-autocomplete.
                 $target = $metadata->getAssociationTargetClass($field);
@@ -467,7 +479,7 @@ final readonly class DoctrineDriver implements CrudDriver, ListsIds, PrefillsFor
             ) {
                 $options['empty_data'] = '';
             }
-            $builder->add($field, null, $options);
+            $builder->add($field, $type, $options);
         }
         $this->prefillEntity($crud, $metadata, $builder, $entity, $with);
         $this->carryVersion($source, $metadata, $builder, $entity, $id);
@@ -1098,6 +1110,20 @@ final readonly class DoctrineDriver implements CrudDriver, ListsIds, PrefillsFor
             : $plain;
 
         return is_array($value) ? array_map($case, $value) : $case($value);
+    }
+
+    /**
+     * The enum of a field holding a list of them (an enumType on a column of a list), or null.
+     *
+     * @param ClassMetadata<object> $metadata
+     *
+     * @return class-string<BackedEnum>|null
+     */
+    private function enumList(ClassMetadata $metadata, string $field): ?string
+    {
+        $enum = $metadata->hasField($field) ? $metadata->getFieldMapping($field)->enumType : null;
+
+        return $enum !== null && in_array($metadata->getTypeOfField($field), self::LIST_TYPES, true) ? $enum : null;
     }
 
     /**
