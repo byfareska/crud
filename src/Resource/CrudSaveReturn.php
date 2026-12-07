@@ -15,6 +15,14 @@ interface CrudSaveReturn extends CrudReturn
 {
     /**
      * @param string|null $id the record saved (of a new one: if the driver could tell)
+     * @param ListState|null $list the list the record was opened from, for the way back of the page it goes to;
+     *     null = not known
      */
-    public function afterSaveTo(AsCrud $crud, ?string $id, bool $created, AfterSave $then): string;
+    public function afterSaveTo(
+        AsCrud $crud,
+        ?string $id,
+        bool $created,
+        AfterSave $then,
+        ?ListState $list = null,
+    ): string;
 }

@@ -1375,7 +1375,7 @@ final class CrudBundle extends AbstractBundle
                 $src . '/Action/{LiveListAction,NoAction,RouteAction,DuplicateAction,ConfirmInput}.php',
                 $src . '/Action/{BulkDeleteAction,BulkResult,BulkSelection,RunAction}.php',
                 $src . '/Resource/{AfterSave,Column,CrudCell,CrudFailure,CrudFill,CrudListedIn,RecordView}.php',
-                $src . '/Resource/CrudToast.php',
+                $src . '/Resource/{CrudToast,ListState}.php',
                 $src . '/Value/{ComponentFormat,TranslatedValue,TypedValue,ValueView}.php',
                 $src . '/UseCase/{AccessDeniedException,InvalidIdException,ListPage,Sort,UseCaseFailed,Failure}.php',
                 $src . '/Component/Widget/CountryFlag.php',

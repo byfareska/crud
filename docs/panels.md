@@ -292,6 +292,7 @@ What a stylesheet, a test or a theme of yours finds the parts of the panel by, t
 | `data-crud-part="page-previous"`, `"page-next"` | the arrows of the pager (Ui:Pagination) |
 | `crud-shortcut` | the hint of a keyboard shortcut (Ui:Shortcut); `crud-shortcut-apple` / `crud-shortcut-other` its ⌘ and Ctrl |
 | `data-crud-loading` | what is about to change, while a request is under way |
+| `data-crud-return`, `data-crud-return-of` | on the root of a list kept in the address: its state as `?return=` carries it, and its resource - what the links of the page outside it read when followed (`return-link` controller, see [resources.md](resources.md#back-to-the-list-as-it-was-left)) |
 | `data-widget="<key>"` | a widget on the grid of a dashboard |
 | `crud-resize-handle`, `data-edge` | the edge of a resizable panel (Ui:ResizeHandle), and the side of the panel it lies on; `crud-resize-handle-beside` when it stands next to the panel |
 | `--crud-width-<name>`, `data-crud-resizing` | on `<html>`: the width of a resizable panel, and the attribute while an edge is dragged |

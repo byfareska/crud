@@ -41,7 +41,7 @@
    the list. #}
 {% block record_actions %}
     {% if crud.can(operation.Read) and (id is not null or crud.own) %}
-        <a class="{{ crud_class('button.secondary') }}" href="{{ path(crud.route('show'), crud.recordParameters(id)) }}" autofocus{{ crud_attrs(crud_hotkey('back')) }}>{{ crud_icon('arrow-left') }} {{ 'crud.action.details'|trans({}, 'byfareska_crud') }}{{ crud_shortcut('back') }}</a>
+        <a class="{{ crud_class('button.secondary') }}" href="{{ path(crud.route('show'), crud.recordParameters(id, crud_return_query())) }}" autofocus{{ crud_attrs(crud_hotkey('back')) }}>{{ crud_icon('arrow-left') }} {{ 'crud.action.details'|trans({}, 'byfareska_crud') }}{{ crud_shortcut('back') }}</a>
     {% elseif not crud.own %}
         <a class="{{ crud_class('button.secondary') }}" href="{{ crud_return_url(crud, id) }}" autofocus{{ crud_attrs(crud_hotkey('back')) }}>{{ crud_icon('arrow-left') }} {{ 'crud.action.list'|trans({}, 'byfareska_crud') }}{{ crud_shortcut('back') }}</a>
     {% endif %}

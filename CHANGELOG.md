@@ -35,6 +35,10 @@
 
 ### Changed
 
+- `CrudReturn::url()`, `afterSave()`, `afterDelete()` and `CrudSaveReturn::afterSaveTo()` take one more argument,
+  `?ListState $list = null`: the list the record was opened from (BC break for a class of the application implementing
+  them). Upgrading: add the parameter to those methods - and pass it on to the inner one in a decorator; ignore it to
+  lead where they led before.
 - `PanelAccount` has the method `avatarUrl(): ?string` (BC break for a class of the application implementing it).
   Upgrading: add it - `return $this->inner->avatarUrl();` in a decorator, or the address of the user's picture. A
   theme's own `components/Panel/UserMenu.html.twig` should give `Ui:Avatar` `:src="account.avatarUrl"` in place of
@@ -63,6 +67,14 @@
 
 ### Added
 
+- The pages of a record lead back to the list as it was left: its page, size, order and filters (`?return=`, a
+  `ListState`). The links of a list to its records carry it - the first cell, the actions of a row and of the preview,
+  also after a live action changed the list; "new" and the pages of the resource read it when followed (`return-link`
+  controller, `data-crud-return` on the root of the list) - the pages of the record carry it on (their links, "save
+  and keep editing / view / add another"), and their "back" (Esc), "save and back" and a delete lead there. Only the
+  query of a list is taken, never an address: anything else is ignored and the way back is the list from its start.
+  `crud_return_query()` gives what a link of a template of yours adds; `CurrentListState` the list of the page. See
+  [resources.md](docs/resources.md#back-to-the-list-as-it-was-left).
 - `PanelAccount::avatarUrl()`: the picture of the one signed in, which the user menu of every theme shows (it read
   `account.user.avatar` itself). `SecurityPanelAccount` reads the property of the user `byfareska_crud.account.avatar`
   names (`avatar` by default; `~` for none): an address, or a reference to a file of `byfareska_crud.files`, shown at

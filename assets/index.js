@@ -20,6 +20,7 @@ import LiveSet from './controllers/live_set_controller.js';
 import RichText from './controllers/rich_text_controller.js';
 import Overlay from './controllers/overlay_controller.js';
 import Resize from './controllers/resize_controller.js';
+import ReturnLink from './controllers/return_link_controller.js';
 import RowKeys from './controllers/row_keys_controller.js';
 import ScrollTo from './controllers/scroll_to_controller.js';
 import ShowIf from './controllers/show_if_controller.js';
@@ -66,6 +67,7 @@ export const controllers = {
     'live-set': LiveSet,
     'overlay': Overlay,
     'resize': Resize,
+    'return-link': ReturnLink,
     'rich-text': RichText,
     'row-keys': RowKeys,
     'scroll-to': ScrollTo,

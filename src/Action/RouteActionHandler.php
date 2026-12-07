@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace Byfareska\Crud\Action;
 
+use Byfareska\Crud\Resource\CurrentListState;
 use Byfareska\Crud\Resource\RecordView;
 use InvalidArgumentException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * The link of a {@see RouteAction}.
+ * The link of a {@see RouteAction}. The way to a page of #[AsCrudPage] carries on the list the record was opened from
+ * (?return=, CurrentListState).
  */
 final readonly class RouteActionHandler implements RecordActionHandler
 {
     public function __construct(
         private UrlGeneratorInterface $urls,
+        private ?CurrentListState $list = null,
     ) {
     }
 
@@ -36,7 +39,8 @@ final readonly class RouteActionHandler implements RecordActionHandler
             array_filter([
                 'href' => $this->urls->generate(
                     $action->route,
-                    $action->parameters($record->crud, $record->id, $record->item),
+                    $action->parameters($record->crud, $record->id, $record->item)
+                        + ($action->page ? ($this->list?->parameters() ?? []) : []),
                 ),
                 'data-turbo' => $action->turbo ? null : 'false',
                 'target' => $action->target,

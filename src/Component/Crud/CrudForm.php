@@ -28,6 +28,7 @@ use Byfareska\Crud\Resource\CrudOperation;
 use Byfareska\Crud\Resource\CrudRecords;
 use Byfareska\Crud\Resource\CrudRegistry;
 use Byfareska\Crud\Resource\CrudReturn;
+use Byfareska\Crud\Resource\CurrentListState;
 use Byfareska\Crud\Resource\CrudSaveButton;
 use Byfareska\Crud\Resource\CrudSaveReturn;
 use Byfareska\Crud\Resource\CrudToast;
@@ -176,6 +177,7 @@ class CrudForm implements ScopedComponent
         protected readonly string $defaultSave = 'edit',
         #[Autowire(param: 'byfareska_crud.form.save_buttons')]
         protected readonly array $defaultSaveButtons = [],
+        protected readonly ?CurrentListState $listState = null,
     ) {
     }
 
@@ -486,10 +488,12 @@ class CrudForm implements ScopedComponent
         }
         // A button not there (not for this record: "save" leading to one only of the edit form, on the add form) leads
         // where byfareska_crud.form.save does, else back.
+        // Back to the list as the form was opened from it (?return= of the page, CurrentListState).
         $after = AfterSave::tryFrom($then) ?? AfterSave::tryFrom($this->defaultSave) ?? AfterSave::Return;
+        $list = $this->listState?->get();
         $url = $after !== AfterSave::Return && $this->return instanceof CrudSaveReturn
-            ? $this->return->afterSaveTo($crud, $savedId, $created, $after)
-            : $this->return->afterSave($crud, $savedId, $created);
+            ? $this->return->afterSaveTo($crud, $savedId, $created, $after, $list)
+            : $this->return->afterSave($crud, $savedId, $created, $list);
 
         return new RedirectResponse($after === AfterSave::Edit ? $this->keepTab($url, $created) : $url);
     }

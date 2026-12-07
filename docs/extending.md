@@ -7,7 +7,7 @@ class of yours, or change part of one with `#[AsDecorator(...)]`.
 
 | Interface | Decides |
 | --- | --- |
-| `CrudReturn` | where a record's pages lead: "back", after save, after delete |
+| `CrudReturn` | where a record's pages lead: "back", after save, after delete - given the list the record was opened from (`?ListState $list`, see [resources.md](resources.md#back-to-the-list-as-it-was-left)) |
 | `CrudAccess` | whether a resource, an operation or a page is available to the user (one extra rule everywhere: a licence, a tenant) |
 | `RecordDeletion` | how a record is deleted (around it: an archive, a soft delete) |
 | `FailureMessage` | the text of a refusal |

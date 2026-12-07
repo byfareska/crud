@@ -29,11 +29,14 @@
     {% if crud.listActions %}
         {{ component(crud.listActions, {filters: app.request.query.all('filters'), resource: crud.name}) }}
     {% endif %}
+    {# They lead there with the list as it is when they are followed, for their way back (return-link controller: the
+       list changes without the page being loaded). #}
+    {% set return_link = {'data-controller': 'return-link', 'data-return-link-list-value': crud.name} %}
     {# Pages of the whole resource (#[AsCrudPage(collection: true)]): an import, a kanban, a report. #}
     {% for page in crud_collection_pages(crud) %}
-        <a class="{{ crud_class('button.secondary', 'd-inline-flex align-items-center gap-1') }}" href="{{ path(crud.route(page.name)) }}">{{ crud_icon(page.icon) }}{{ crud.key('action.' ~ page.name)|trans }}</a>
+        <a class="{{ crud_class('button.secondary', 'd-inline-flex align-items-center gap-1') }}" href="{{ path(crud.route(page.name)) }}"{{ crud_attrs(return_link) }}>{{ crud_icon(page.icon) }}{{ crud.key('action.' ~ page.name)|trans }}</a>
     {% endfor %}
     {% if crud.can(operation.Create) %}
-        <a class="{{ crud_class('button.success', 'd-inline-flex align-items-center gap-1') }}" href="{{ path(crud.route('new')) }}"{{ crud_attrs(crud_hotkey('new')) }}>{{ crud_icon('plus-lg') }}{{ crud.key('new')|trans }}{{ crud_shortcut('new') }}</a>
+        <a class="{{ crud_class('button.success', 'd-inline-flex align-items-center gap-1') }}" href="{{ path(crud.route('new')) }}"{{ crud_attrs(crud_hotkey('new', return_link)) }}>{{ crud_icon('plus-lg') }}{{ crud.key('new')|trans }}{{ crud_shortcut('new') }}</a>
     {% endif %}
 {% endblock %}

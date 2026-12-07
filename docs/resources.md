@@ -65,6 +65,22 @@ actions keep to the records they match, whatever id the browser sends. The list 
 `?size=`, `?sort=`, `?preview=`); `inUrl: false` keeps it out. `ListDefaults` sets the initial filters and order, and
 `ListStateChanged` is dispatched when the user changes them.
 
+#### Back to the list as it was left
+
+The links from a list to its records (the first cell, the actions of a row and of the preview, "new" and the pages of
+the resource) carry the list as it is in `?return=` - its page, size, order and filters, also after they changed
+without a page load. The pages of the record carry it on (details → edit → details, "save and keep editing"), and
+their way back - the "back" button (Esc), the page after "save and back" and after a delete - is that list again.
+`return` holds only the query of the list (`page=2&filters[query]=jan&sort=-name`), never an address: the address is
+always the list of the resource (or the one it is listed in, `CrudListedIn`, with its filter set to the record), made
+by the router. Anything else there (another parameter, an address, `//`, an array, over 2048 characters) is ignored
+and the way back is the list from its start, as without it. A list that keeps its state to itself (`inUrl: false`,
+`urlPrefix`) gives its links none.
+
+In a template of yours, `crud_return_query()` is what a link to a page of a record adds to its parameters
+(`path(crud.route('show'), crud.recordParameters(id, crud_return_query()))`), and `crud_return_url(crud, id)` the way
+back. A `CrudReturn` of yours gets the list as a `ListState` (see [extending.md](extending.md)).
+
 ## Details and forms
 
 - `details: [...]`: what the details page and the drawer show. Default: every property except secret-looking names.

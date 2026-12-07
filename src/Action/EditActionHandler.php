@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Byfareska\Crud\Action;
 
 use Byfareska\Crud\Resource\CrudOperation;
+use Byfareska\Crud\Resource\CurrentListState;
 use Byfareska\Crud\Resource\RecordGuards;
 use Byfareska\Crud\Resource\RecordScreen;
 use Byfareska\Crud\Resource\RecordView;
@@ -14,7 +15,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * The link of an {@see EditAction}: the main button of the details page (focused there, keeping the tab in view) and
- * of the preview drawer.
+ * of the preview drawer. It carries on the list the record was opened from (?return=, CurrentListState).
  */
 final readonly class EditActionHandler implements RecordActionHandler
 {
@@ -22,6 +23,7 @@ final readonly class EditActionHandler implements RecordActionHandler
         private UrlGeneratorInterface $urls,
         private RecordGuards $guards,
         private RequestStack $requests,
+        private ?CurrentListState $list = null,
     ) {
     }
 
@@ -44,7 +46,7 @@ final readonly class EditActionHandler implements RecordActionHandler
             return null;
         }
 
-        $parameters = [];
+        $parameters = $this->list?->parameters() ?? [];
         $attributes = [];
         if ($record->screen === RecordScreen::Details) {
             $parameters['tab'] = $this->requests->getMainRequest()?->query->get('tab');

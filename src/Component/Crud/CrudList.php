@@ -57,6 +57,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Byfareska\Crud\Event\ListStateChanged;
 use Byfareska\Crud\Resource\ListDefaults;
+use Byfareska\Crud\Resource\ListState;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Symfony\UX\TwigComponent\Attribute\PostMount;
@@ -766,6 +767,28 @@ class CrudList implements ScopedComponent
         }
 
         return $filters;
+    }
+
+    /**
+     * The list as it is now, for the way back of the pages of its records (?return=, see CurrentListState): its page,
+     * the size of a page, its order and the filters in use. Null for a list that keeps its state to itself ($inUrl,
+     * $urlPrefix): the way back of a record is the list of its resource, not this one.
+     */
+    public function getReturnState(): ?ListState
+    {
+        if (!$this->inUrl || ($this->urlPrefix !== null && $this->urlPrefix !== '') || $this->resource === '') {
+            return null;
+        }
+        $crud = $this->getDefinition();
+
+        return new ListState(
+            max(1, $this->page),
+            $this->perPage !== null && in_array($this->perPage, $this->pageSizes->of($crud), true)
+                ? $this->perPage
+                : null,
+            $this->sort === '' ? null : $this->sort,
+            $this->addressFilters(),
+        );
     }
 
     private static function withoutEmpty(mixed $value): mixed

@@ -14,6 +14,10 @@
     column), the column of the actions data-crud-part="actions". The attributes "card:*" of the component go to the
     panel of the list, "preview:*" to the preview: {{ component('Crud:List', {resource: 'product', 'card:class': 'x'}) }}.
 
+    The links to the pages of a record carry the list as it is now in ?return= (crud_return_query(), the buttons of the
+    actions), so their way back brings it back - see CurrentListState. A list in the address says it on its root too
+    (data-crud-return, data-crud-return-of: its resource), for the links of the page outside it (return-link controller).
+
     With byfareska_crud.keyboard enabled the first search field has its shortcut ("search": / or Ctrl + /), "clear
     filters" its own (Esc); with its part "rows" the rows take the focus (row-keys controller): ↑ / ↓ between them, Enter
     the way to the record (data-row-key="enter"), the keys of the actions of the row, ← / → the pages.
@@ -55,7 +59,11 @@
 {# The keyboard (byfareska_crud.keyboard): "rows" - the rows take the focus and the keys of their actions (row-keys
    controller); "zones" - the list is a part of the page Ctrl + ← / → go to. #}
 {% set rowKeys = crud_keyboard('rows') %}
+{# The list as it is now, for the links of the page to the pages of a record (return-link controller); none for a list
+   that keeps its state to itself. #}
+{% set returnState = this.returnState %}
 <div {{ attributes.defaults({class: 'crud-list'}
+    |merge(returnState ? {'data-crud-return': returnState.query, 'data-crud-return-of': crud.name} : {})
     |merge(rowKeys ? {'data-controller': 'row-keys', 'data-action': 'keydown->row-keys#press focusin->row-keys#remember overlay:hidden@document->row-keys#restore'} : {})
     |merge(crud_focus_zone(rowKeys ? 'tbody tr, input' : 'input, button, a[href]', rowKeys ? 'tbody tr' : null))) }}>
     {% set inViewFields = this.inViewFields %}
@@ -210,7 +218,7 @@
                                             {# The keyboard's way to the preview: its click is handled by the cell. #}
                                             <button class="btn btn-sm btn-link p-0 text-start text-decoration-none fw-semibold link-body-emphasis" type="button"{% if rowKeys %} data-row-key="enter"{% endif %}>{{ printed }}</button>
                                         {% else %}
-                                            <a class="fw-semibold link-body-emphasis text-decoration-none" href="{{ path(crud.route(link), {id: id}) }}"{% if rowKeys %} data-row-key="enter"{% endif %}>{{ printed }}</a>
+                                            <a class="fw-semibold link-body-emphasis text-decoration-none" href="{{ path(crud.route(link), {id: id}|merge(crud_return_query())) }}"{% if rowKeys %} data-row-key="enter"{% endif %}>{{ printed }}</a>
                                         {% endif %}
                                         {% endblock %}
                                     {% else %}

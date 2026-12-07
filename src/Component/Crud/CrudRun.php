@@ -17,6 +17,7 @@ use Byfareska\Crud\Resource\CrudAccess;
 use Byfareska\Crud\Resource\CrudFailure;
 use Byfareska\Crud\Resource\CrudRegistry;
 use Byfareska\Crud\Resource\CrudReturn;
+use Byfareska\Crud\Resource\CurrentListState;
 use Byfareska\Crud\Resource\FailureMessage;
 use Byfareska\Crud\Resource\OwnRecords;
 use Byfareska\Crud\Resource\RecordScreen;
@@ -75,6 +76,7 @@ final class CrudRun implements ScopedComponent
         private readonly TranslatorInterface $translator,
         private readonly ?CrudReturn $return = null,
         private readonly ?OwnRecords $ownRecords = null,
+        private readonly ?CurrentListState $list = null,
     ) {
     }
 
@@ -151,7 +153,7 @@ final class CrudRun implements ScopedComponent
             }
         }
 
-        return $this->return?->url($crud, $this->id);
+        return $this->return?->url($crud, $this->id, $this->list?->get());
     }
 
     private function runAction(): RunAction
