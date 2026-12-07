@@ -1,8 +1,8 @@
-{# A note: what is typed is kept after a pause (live model, debounced). #}
+{# A note: what is typed is kept after a pause (live model, debounced). Its accent, tone and appearance: its definition. #}
 {% set text = this.text %}
 {% set saved = this.saved %}
 <div {{ attributes.defaults({class: 'h-100'}) }}>
-    <twig:Ui:Widget :title="'panel.widget.note.title'|trans({}, 'byfareska_crud')" icon="sticky" accent="#eab308">
+    <twig:Ui:Widget :title="'panel.widget.note.title'|trans({}, 'byfareska_crud')" icon="sticky" :accent="this.accent" :tone="this.tone" :appearance="this.appearance">
         <textarea class="form-control flex-grow-1 border-0 bg-transparent shadow-none p-0" style="resize: none" data-model="debounce(800)|text" maxlength="5000" aria-label="{{ 'panel.widget.note.title'|trans({}, 'byfareska_crud') }}"
                   placeholder="{{ 'panel.widget.note.placeholder'|trans({}, 'byfareska_crud') }}">{{ text }}</textarea>
         <div class="small text-body-secondary" data-loading="show">{{ 'panel.widget.note.saving'|trans({}, 'byfareska_crud') }}</div>

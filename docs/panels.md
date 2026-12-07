@@ -154,7 +154,7 @@ byfareska_crud:
 | `crud/show.html.twig` | `record_actions`, `record_content` (`show_card`: the panel of the details, given `record_layout`) |
 | `components/Panel/Sidebar.html.twig` | `sidebar_brand`, `sidebar_sections`, `sidebar_footer` |
 | `components/Panel/Topbar.html.twig` | `brand` (empty in tailwind and daisyui), `start`, `palette_trigger` (bootstrap5 also `palette_trigger_small`), `actions`, `menu_toggle` |
-| `panel/dashboard.html.twig` | `dashboard_head`, `dashboard_actions`, `dashboard_grid` |
+| `panel/dashboard.html.twig` | `dashboard_head`, `dashboard_filters`, `dashboard_actions`, `dashboard_grid` (`dashboard_item`: a widget on the grid, given `placement` and `title`; `dashboard_item_controls`: its buttons in edit mode), `dashboard_empty` |
 | `panel/layout.html.twig` | `page_title`, `shell` (`shell_topbar`, `shell_sidebar`, `shell_main`: `main_class`, `content`, `footer`), `panel_overlays`, `topbar_start`, `topbar_actions`, `user_menu_items` |
 | `panel/base.html.twig` | `theme_script`, `assets`, `body_class`; values: `theme_default`, `theme_script_extra`, `theme_storage_key`, `theme_script_attributes`, `theme_dark_schemes` |
 
@@ -262,6 +262,8 @@ What a stylesheet, a test or a theme of yours finds the parts of the panel by, t
 | `data-crud-part="page-previous"`, `"page-next"` | the arrows of the pager (Ui:Pagination) |
 | `crud-shortcut` | the hint of a keyboard shortcut (Ui:Shortcut); `crud-shortcut-apple` / `crud-shortcut-other` its ⌘ and Ctrl |
 | `data-crud-loading` | what is about to change, while a request is under way |
+| `data-widget="<key>"` | a widget on the grid of a dashboard |
+| `data-tone`, `data-appearance`, `--crud-widget-accent` | the hints of a widget's card (Ui:Widget), and the colour of its icon when a stylesheet sets it (see [dashboards.md](dashboards.md#how-a-widget-is-drawn)) |
 
 The attributes `card:*` of Crud:List and Crud:Form go to the panel around the rows or the fields, the attributes
 `preview:*` of Crud:List to its preview drawer, `head:*` of Crud:Form to its title row (Ui:PageHead); the classes are

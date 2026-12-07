@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Byfareska\Crud\Component\Widget;
 
 use Byfareska\Crud\Attribute\AsDashboardWidget;
+use Byfareska\Crud\Dashboard\DashboardWidgetDefinition;
 use Byfareska\Crud\Dashboard\DashboardWidgetProps;
 use Byfareska\Crud\Dashboard\TimezoneChoices;
 use Byfareska\Crud\Dashboard\WidgetSetting;
@@ -55,6 +56,7 @@ use Twig\Extension\CoreExtension;
 #[AsTwigComponent('Panel:ClockWidget', template: 'components/Panel/ClockWidget.html.twig')]
 final class ClockWidget implements ScopedComponent
 {
+    use DashboardWidgetDefinition;
     use DashboardWidgetProps;
 
     /**
@@ -85,9 +87,14 @@ final class ClockWidget implements ScopedComponent
 
     /**
      * Day or night in the zone of the one signed in (6-18): a hint (Ui:Widget "tone") a theme may draw the card by.
+     * That is the tone "day" as declared; another tone configured is kept as it is (null: none).
      */
-    public function getTone(): string
+    public function getTone(): ?string
     {
+        $tone = $this->getWidget()->tone;
+        if ($tone !== 'day') {
+            return $tone;
+        }
         $hour = (int) new DateTimeImmutable('now', new DateTimeZone($this->zone()))->format('G');
 
         return $hour >= 6 && $hour < 18 ? 'day' : 'night';

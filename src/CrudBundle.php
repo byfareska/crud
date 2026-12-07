@@ -30,6 +30,7 @@ use Byfareska\Crud\CommandPalette\TextPaletteSearch;
 use Byfareska\Crud\Dashboard\DashboardKey;
 use Byfareska\Crud\Dashboard\DashboardLayouts;
 use Byfareska\Crud\Dashboard\DashboardPolicy;
+use Byfareska\Crud\Dashboard\AttributeDashboardWidgets;
 use Byfareska\Crud\Dashboard\DashboardWidgets;
 use Byfareska\Crud\Dashboard\ParametersDashboardKey;
 use Byfareska\Crud\Dashboard\RoleDashboardPolicy;
@@ -201,6 +202,7 @@ use Byfareska\Crud\Navigation\TopbarWidgetSource;
 use Byfareska\Crud\Dashboard\WidgetChoices;
 use Byfareska\Crud\Dashboard\DashboardWidgetSource;
 use Byfareska\Crud\Dashboard\WidgetSettingValidator;
+use Byfareska\Crud\Dashboard\DashboardWidgetExtension;
 use Byfareska\Crud\Dashboard\DashboardWidgetFilter;
 use Byfareska\Crud\Action\RecordActionRunner;
 use Byfareska\Crud\CommandPalette\CommandPaletteRecordSource;
@@ -951,6 +953,85 @@ final class CrudBundle extends AbstractBundle
                             ->min(1)->max(48)
                             ->defaultValue(12)
                         ->end()
+                        ->arrayNode('widgets')
+                            ->info(
+                                'What changes in the widgets of #[AsDashboardWidget], the bundle\'s among them, by key '
+                                . '("panel.clock": { accent: "var(--app-orange)", tone: ~, settings: { zone: { '
+                                . 'default: Europe/Warsaw } } }); what is not named stays as declared. Checked when '
+                                . 'the container is built. A widget of a DashboardWidgetSource is changed by a '
+                                . 'DashboardWidgetExtension.',
+                            )
+                            ->normalizeKeys(false)
+                            ->useAttributeAsKey('key')
+                            ->arrayPrototype()
+                                ->children()
+                                    ->scalarNode('title')->info('A translation key.')->cannotBeEmpty()->end()
+                                    ->scalarNode('description')->info('A translation key.')->cannotBeEmpty()->end()
+                                    ->scalarNode('icon')
+                                        ->info('Bootstrap Icons name without "bi-".')
+                                        ->cannotBeEmpty()
+                                    ->end()
+                                    ->scalarNode('accent')
+                                        ->info('A CSS colour of its icon: "#f97316", "var(--app-orange)".')
+                                        ->cannotBeEmpty()
+                                    ->end()
+                                    ->scalarNode('category')->info('A translation key.')->cannotBeEmpty()->end()
+                                    ->scalarNode('tone')
+                                        ->info('A hint for a theme painting cards in colours ("yellow"); null = none.')
+                                    ->end()
+                                    ->scalarNode('role')->info('Who may have it; null = everybody signed in.')->end()
+                                    ->booleanNode('default')->info('Part of the layout every user starts with.')->end()
+                                    ->integerNode('priority')->info('Lower comes first.')->end()
+                                    ->variableNode('boards')
+                                        ->info('The dashboards that offer it, by name; null = every one.')
+                                        ->validate()
+                                            ->ifTrue(static fn (mixed $boards): bool => $boards !== null
+                                                && (!is_array($boards) || !array_is_list($boards)
+                                                    || array_filter($boards, is_string(...)) !== $boards))
+                                            ->thenInvalid('%s is not a list of the names of dashboards, nor null.')
+                                        ->end()
+                                    ->end()
+                                    ->arrayNode('settings')
+                                        ->info('What changes in its settings, by name.')
+                                        ->normalizeKeys(false)
+                                        ->useAttributeAsKey('name')
+                                        ->arrayPrototype()
+                                            ->children()
+                                                ->scalarNode('label')
+                                                    ->info('A translation key.')
+                                                    ->cannotBeEmpty()
+                                                ->end()
+                                                ->variableNode('default')
+                                                    ->info('A value it takes; a list of them for a multiple choice.')
+                                                    ->validate()
+                                                        ->ifTrue(static fn (mixed $value): bool => !is_scalar($value)
+                                                            && !(is_array($value) && array_is_list($value)
+                                                                && array_filter($value, is_scalar(...)) === $value))
+                                                        ->thenInvalid('%s is neither a value nor a list of values.')
+                                                    ->end()
+                                                ->end()
+                                                ->booleanNode('searchable')
+                                                    ->info('A field to type in, its choices filtered.')
+                                                ->end()
+                                                ->scalarNode('placeholder')
+                                                    ->info('A translation key of an empty choice first; null = none.')
+                                                ->end()
+                                                ->booleanNode('personal')
+                                                    ->info('Left out when the layout is shared with others.')
+                                                ->end()
+                                                ->scalarNode('choices_from')
+                                                    ->info('The index of the WidgetChoices service of its choices.')
+                                                ->end()
+                                                ->integerNode('max_length')->min(1)->end()
+                                                ->floatNode('min')->end()
+                                                ->floatNode('max')->end()
+                                                ->floatNode('step')->end()
+                                            ->end()
+                                        ->end()
+                                    ->end()
+                                ->end()
+                            ->end()
+                        ->end()
                     ->end()
                 ->end()
                 ->arrayNode('chart')
@@ -1047,6 +1128,7 @@ final class CrudBundle extends AbstractBundle
             DashboardWidgetSource::class,
             WidgetSettingValidator::class,
             DashboardWidgetFilter::class,
+            DashboardWidgetExtension::class,
             RecordActionRunner::class,
             CommandPaletteRecordSource::class,
             CommandPaletteSource::class,
@@ -1099,6 +1181,7 @@ final class CrudBundle extends AbstractBundle
      *         share_role: string|null,
      *         disabled_widgets: list<string>,
      *         columns: int,
+     *         widgets: array<string, array<string, mixed>>,
      *     },
      *     chart: array{day_bucket: string|null, stored_timezone: string|null},
      *     keyboard: array{
@@ -1248,6 +1331,8 @@ final class CrudBundle extends AbstractBundle
         $services->alias(DashboardKey::class, ParametersDashboardKey::class);
         $services->alias(ChartTimezone::class, TwigChartTimezone::class);
         $services->get(DashboardWidgets::class)->arg('$disabled', $config['dashboard']['disabled_widgets']);
+        // Checked against the widgets of #[AsDashboardWidget] by CollectWidgetsPass.
+        $services->get(AttributeDashboardWidgets::class)->arg('$overrides', $config['dashboard']['widgets']);
         $services->get(PanelLiveUrls::class)->arg('$router', new Reference('router'));
 
         // Only this bundle's extension is known here: whether DoctrineBundle is there is told by the kernel.

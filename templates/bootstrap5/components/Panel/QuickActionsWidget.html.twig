@@ -1,6 +1,7 @@
+{# Tiles to the pages that add a record. Its accent, tone and appearance: its definition. #}
 {% set tiles = this.tiles %}
 <div {{ attributes.defaults({class: 'h-100'}) }}>
-    <twig:Ui:Widget :title="'panel.widget.quick_actions.title'|trans({}, 'byfareska_crud')" icon="lightning-charge" accent="#3b82f6">
+    <twig:Ui:Widget :title="'panel.widget.quick_actions.title'|trans({}, 'byfareska_crud')" icon="lightning-charge" :accent="this.accent" :tone="this.tone" :appearance="this.appearance">
         {% if tiles is empty %}
             <div class="small text-body-secondary">{{ 'panel.widget.quick_actions.empty'|trans({}, 'byfareska_crud') }}</div>
         {% else %}

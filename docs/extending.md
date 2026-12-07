@@ -35,6 +35,7 @@ Attribute arguments must be constants. Anything that depends on more goes throug
 | `CrudResourceProvider` | `resources()` yields `AsCrud` objects (one per report in a config file, those of enabled modules). Routes are built from them and cached: the class is watched in debug, but what it reads needs `cache:clear` |
 | `CrudAdditionsProvider` | `pages()`, `formSections()`, `detailsSections()` |
 | `CrudDefinitionExtension` | changes a resource for the current request |
+| `DashboardWidgetExtension` | changes the widgets of the dashboards, the bundle's included (see [dashboards.md](dashboards.md#changing-a-widget)) |
 
 ```php
 final readonly class TaskNumberForAdmins implements CrudDefinitionExtension

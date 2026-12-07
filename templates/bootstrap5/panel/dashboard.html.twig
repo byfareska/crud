@@ -1,7 +1,9 @@
 {#
     The dashboard of a panel ("/" of its scope; dashboard.board is the name of the scope) - each with layouts of its own.
     Blocks: "dashboard_head" (the heading and its buttons), "dashboard_filters" (a form of what every widget goes by - see
-    DashboardContext), "dashboard_actions" (more buttons next to them), "dashboard_grid".
+    DashboardContext), "dashboard_actions" (more buttons next to them), "dashboard_grid" ("dashboard_item": a widget
+    on the grid, given `placement` and `title`; "dashboard_item_controls": its buttons in edit mode), "dashboard_empty"
+    (what is shown while no widget is on it).
 #}
 {% extends layout %}
 
@@ -75,11 +77,13 @@
         {% block dashboard_grid %}
         <div class="grid-stack" data-dashboard-grid-target="grid">
             {% for placement in dashboard.placements %}
+                {% block dashboard_item %}
                 {% set title = placement.widget.title|crud_trans %}
-                <div class="grid-stack-item" tabindex="0" aria-label="{{ title }}"
+                <div class="grid-stack-item" data-widget="{{ placement.widget.key }}" tabindex="0" aria-label="{{ title }}"
                      gs-id="{{ placement.id }}" gs-x="{{ placement.x }}" gs-y="{{ placement.y }}" gs-w="{{ placement.w }}" gs-h="{{ placement.h }}"
                      gs-min-w="{{ placement.widget.minSize.w }}" gs-min-h="{{ placement.widget.minSize.h }}" gs-max-w="{{ placement.widget.maxSize.w }}" gs-max-h="{{ placement.widget.maxSize.h }}">
                     <div class="grid-stack-item-content">
+                        {% block dashboard_item_controls %}
                         <div class="position-absolute top-0 end-0 m-2 hstack gap-1" style="z-index: 3" data-dashboard-edit hidden>
                             {% if placement.widget.configurable %}
                                 <button class="btn btn-sm btn-light border shadow-sm" type="button" data-action="dashboard-grid#settings" data-id="{{ placement.id }}"
@@ -88,18 +92,22 @@
                             <button class="btn btn-sm btn-danger shadow-sm" type="button" data-action="dashboard-grid#remove" data-id="{{ placement.id }}" data-dashboard-remove
                                     title="{{ 'panel.dashboard.remove'|trans({title: title}, 'byfareska_crud') }}" aria-label="{{ 'panel.dashboard.remove'|trans({title: title}, 'byfareska_crud') }}">{{ crud_icon('x-lg') }}</button>
                         </div>
+                        {% endblock %}
                         {{ component(placement.widget.component, placement.widget.props|merge({placement: placement.id, board: dashboard.board, settings: placement.settings})|merge(placement.widget.lazy ? {loading: 'defer', 'loading-template': '@CrudTheme/components/Ui/WidgetSkeleton.html.twig'} : {})) }}
                     </div>
                 </div>
+                {% endblock %}
             {% endfor %}
         </div>
         {% endblock %}
 
+        {% block dashboard_empty %}
         {% if dashboard.placements is empty %}
             <twig:Ui:EmptyState icon="grid-1x2" :title="'panel.dashboard.empty_title'|trans({}, 'byfareska_crud')">
                 {{ 'panel.dashboard.empty_text'|trans({}, 'byfareska_crud') }}
             </twig:Ui:EmptyState>
         {% endif %}
+        {% endblock %}
 
         <twig:Panel:WidgetGallery :widgets="dashboard.widgets" />
         <twig:Ui:Modal id="widget-settings">

@@ -7,7 +7,9 @@ namespace Byfareska\Crud\Tests\Unit\Dashboard;
 use Byfareska\Crud\Dashboard\AttributeDashboardWidgets;
 use Byfareska\Crud\Dashboard\BoardWidgetChoices;
 use Byfareska\Crud\Dashboard\DashboardWidget;
+use Byfareska\Crud\Dashboard\DashboardWidgetExtension;
 use Byfareska\Crud\Dashboard\DashboardWidgetFilter;
+use Byfareska\Crud\Dashboard\DashboardWidgetSource;
 use Byfareska\Crud\Dashboard\DashboardWidgets;
 use Byfareska\Crud\Dashboard\WidgetChoices;
 use Byfareska\Crud\Dashboard\WidgetSetting;
@@ -83,6 +85,65 @@ final class DashboardWidgetsTest extends TestCase
         self::assertSame($widgets->available('panel'), $widgets->available('panel'), 'Read once a request.');
     }
 
+    public function testExtensionsChangeTheWidgetsOfEverySourceInTheOrderOfTheirTags(): void
+    {
+        $runtime = new class implements DashboardWidgetSource {
+            public function widgets(): iterable
+            {
+                yield new DashboardWidget('test.stock', 'Test:Stock', 'stock', 'stock', 'box', tone: 'blue');
+            }
+        };
+        $toned = new class implements DashboardWidgetExtension {
+            public function extend(DashboardWidget $widget): DashboardWidget
+            {
+                return $widget->tone === null ? $widget : $widget->withSettings([
+                    ...$widget->settings,
+                    new WidgetSetting(DashboardWidget::APPEARANCE, 'app.appearance', choices: ['glass' => 'glass']),
+                ]);
+            }
+        };
+        $searchable = new class implements DashboardWidgetExtension {
+            public function extend(DashboardWidget $widget): DashboardWidget
+            {
+                return $widget->key === 'test.sales' ? $widget->withSetting('city', searchable: true) : $widget;
+            }
+        };
+        $blue = new class implements DashboardWidgetExtension {
+            public function extend(DashboardWidget $widget): DashboardWidget
+            {
+                // After $toned, which gave no setting to a widget it saw without a tone.
+                return $widget->key === 'test.notes' ? $widget->with(tone: 'blue', accent: 'var(--blue)') : $widget;
+            }
+        };
+        $widgets = new DashboardWidgets(
+            [$this->source(), $runtime],
+            $this->actor(),
+            $this->choices(),
+            ['test.sales'],
+            extensions: [$toned, $blue, $searchable],
+        );
+
+        $all = $widgets->available('panel');
+        self::assertSame(['test.stock', 'test.notes'], array_keys($all), 'A widget disabled is not extended.');
+        self::assertSame('var(--blue)', $all['test.notes']->accent);
+        self::assertSame(['glass'], $all['test.stock']->setting(DashboardWidget::APPEARANCE)?->values());
+        self::assertNull($all['test.notes']->setting(DashboardWidget::APPEARANCE), 'In the order of their tags.');
+        self::assertNull($widgets->definition('test.sales'), 'Disabled.');
+
+        $sales = new DashboardWidgets([$this->source()], $this->actor(), $this->choices(), extensions: [$searchable]);
+        self::assertTrue($sales->find('test.sales', 'panel')?->setting('city')?->searchable);
+    }
+
+    public function testTheDefinitionOfAWidgetIsReadWithoutItsChoices(): void
+    {
+        // No WidgetChoices at all: all() would refuse "test.cities".
+        $widgets = new DashboardWidgets([$this->source()], $this->actor(), new ServiceLocator([]));
+
+        self::assertSame([], $widgets->definition('test.sales')?->setting('city')?->choices);
+        self::assertSame('test.cities', $widgets->definition('test.sales')->setting('city')->choicesFrom);
+        self::assertNull($widgets->definition('test.nothing'));
+    }
+
     public function testAWidgetChangedKeepsWhatIsNotChanged(): void
     {
         $widget = new DashboardWidget(
@@ -103,6 +164,28 @@ final class DashboardWidgetsTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         $widget->with(colour: 'red');
+    }
+
+    public function testASettingOfAWidgetChanged(): void
+    {
+        $widget = new DashboardWidget('test.weather', 'App:Weather', 'weather', 'weather', 'cloud', settings: [
+            new WidgetSetting('place', 'app.place', choicesFrom: 'app.places', personal: true, maxLength: 80),
+            new WidgetSetting('unit', 'app.unit', choices: ['c' => 'app.celsius', 'f' => 'app.fahrenheit']),
+        ]);
+
+        $changed = $widget->withSetting('place', searchable: true, label: 'app.city');
+
+        $place = $changed->setting('place');
+        self::assertNotNull($place);
+        self::assertTrue($place->searchable);
+        self::assertSame('app.city', $place->label);
+        self::assertSame(['app.places', true, 80], [$place->choicesFrom, $place->personal, $place->maxLength]);
+        self::assertSame($widget->settings[1], $changed->settings[1]);
+        self::assertFalse($widget->setting('place')?->searchable, 'The widget itself stays as it was.');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The widget "test.weather" has no setting "zone"; it has: place, unit.');
+        $widget->withSetting('zone', searchable: true);
     }
 
     public function testUnknownChoicesAreAnError(): void

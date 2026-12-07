@@ -9,7 +9,10 @@ use LogicException;
 use ReflectionClass;
 
 /**
- * The widgets declared with #[AsDashboardWidget] on their components (collected by CollectWidgetsPass).
+ * The widgets declared with #[AsDashboardWidget] on their components (collected by CollectWidgetsPass), with what
+ * byfareska_crud.dashboard.widgets changes in them (WidgetOverrides).
+ *
+ * @phpstan-import-type WidgetChanges from WidgetOverrides
  */
 final class AttributeDashboardWidgets implements DashboardWidgetSource
 {
@@ -18,19 +21,23 @@ final class AttributeDashboardWidgets implements DashboardWidgetSource
 
     /**
      * @param array<class-string, string> $components the name of the component by its class
+     * @param array<string, WidgetChanges> $overrides byfareska_crud.dashboard.widgets: what changes in a widget, by
+     *     its key
      */
     public function __construct(
         private readonly array $components = [],
+        private readonly array $overrides = [],
     ) {
     }
 
     public function widgets(): iterable
     {
         if ($this->widgets === null) {
+            $overrides = new WidgetOverrides($this->overrides);
             $this->widgets = [];
             foreach ($this->components as $class => $component) {
                 foreach (self::attributesOf($class) as $attribute) {
-                    $this->widgets[] = $attribute->widget($attribute->component ?? $component);
+                    $this->widgets[] = $overrides->apply($attribute->widget($attribute->component ?? $component));
                 }
             }
         }

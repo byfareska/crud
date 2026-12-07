@@ -19,6 +19,12 @@ final readonly class DashboardWidget
     public const string CATEGORY_CONTENT = 'ui.dashboard.category.content';
     public const string CATEGORY_SYSTEM = 'ui.dashboard.category.system';
 
+    /**
+     * The name of a setting a theme may give widgets (with a DashboardWidgetExtension): how the card is drawn ("glass",
+     * "bleed"...), Ui:Widget's `appearance` - see DashboardWidgetDefinition::getAppearance().
+     */
+    public const string APPEARANCE = 'appearance';
+
     public WidgetSize $minSize;
 
     public WidgetSize $maxSize;
@@ -29,7 +35,8 @@ final readonly class DashboardWidget
      * @param string $title translation key
      * @param string $description translation key
      * @param string $icon Bootstrap Icons name without "bi-"
-     * @param string $accent a CSS colour, e.g. "#8b5cf6" - the icon of the card
+     * @param string $accent a CSS colour, e.g. "#8b5cf6" or "var(--app-orange)" - the icon of the card; a stylesheet
+     *     changes it with the CSS variable --crud-widget-accent
      * @param string $category translation key, one of the CATEGORY_* or one of the application
      * @param string|null $role null = everybody signed in
      * @param bool $default part of the layout every user starts with
@@ -40,7 +47,7 @@ final readonly class DashboardWidget
      * @param list<string>|null $boards the dashboards (panels, route scopes) that offer it; null = every one. "default"
      *     puts it into the layout of each of them
      * @param string|null $tone a hint for a theme that paints cards in colours of their own (a name such as "blue",
-     *     "yellow", "night"); the bundle's themes do not
+     *     "yellow", "night"); the bundle's themes only write it on the card, data-tone
      * @param array<string, mixed> $props what the component is given besides its place and settings
      */
     public function __construct(
@@ -78,9 +85,44 @@ final readonly class DashboardWidget
     }
 
     /**
+     * Its setting of that name; null when it has none.
+     */
+    public function setting(string $name): ?WidgetSetting
+    {
+        return array_find($this->settings, static fn (WidgetSetting $setting): bool => $setting->name === $name);
+    }
+
+    /**
+     * This widget with one of its settings changed (WidgetSetting::with()): `withSetting('zone', searchable: true)`.
+     *
+     * @throws InvalidArgumentException when it has no setting of that name
+     */
+    public function withSetting(string $name, mixed ...$changes): self
+    {
+        if (!$this->setting($name) instanceof WidgetSetting) {
+            throw new InvalidArgumentException(sprintf(
+                'The widget "%s" has no setting "%s"; it has: %s.',
+                $this->key,
+                $name,
+                $this->settings === [] ? 'none' : implode(', ', array_map(
+                    static fn (WidgetSetting $setting): string => $setting->name,
+                    $this->settings,
+                )),
+            ));
+        }
+
+        return $this->withSettings(array_map(
+            static fn (WidgetSetting $setting): WidgetSetting => $setting->name === $name
+                ? $setting->with(...$changes)
+                : $setting,
+            $this->settings,
+        ));
+    }
+
+    /**
      * This widget with some of it changed, by the names of the arguments of the constructor - what a
-     * DashboardWidgetFilter or a DashboardWidgetSource changes: `$widget->with(title: ..., props: [...])`. Whatever is
-     * not named stays as it is.
+     * DashboardWidgetExtension or a DashboardWidgetSource changes: `$widget->with(title: ..., props: [...])`.
+     * Whatever is not named stays as it is.
      */
     public function with(mixed ...$changes): self
     {

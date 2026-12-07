@@ -37,6 +37,11 @@
   [texts.md](docs/texts.md).
 - The second city of the clock (`panel.clock`, the setting `zone`) is a field to type in (`searchable`), its hundreds of
   zones filtered as you type, with `symfony/ux-autocomplete`; a plain list without it.
+- A theme's own `components/Ui/Widget.html.twig` is given the prop `appearance` too: declare it among its props
+  (`{% props ..., tone = null, appearance = null %}`), or it is written among the attributes of the card. The bundle's
+  widgets give their accent as a prop (`:accent="this.accent"`), so an override of one of their templates should too.
+- `DashboardWidgets::all()` holds one widget a key: of two sources yielding the same key, the later one, as
+  `available()` already did.
 
 ### Added
 
@@ -97,6 +102,25 @@
   `crud_row_key()`, `crud_focus_zone()` and `crud_keyboard()` for a theme's own templates; the hooks
   `data-crud-part="page-previous"` / `"page-next"` on the arrows of the pager. See
   [panels.md](docs/panels.md#keyboard).
+- `byfareska_crud.dashboard.widgets`: what changes in a widget of `#[AsDashboardWidget]`, the bundle's included, by
+  its key - its `title`, `description`, `icon`, `accent`, `category`, `tone`, `role`, `default`, `priority`, `boards`,
+  and of its settings the `label`, `default`, `searchable`, `placeholder`, `personal`, `choices_from`, `max_length`,
+  `min`, `max`, `step`. Checked when the container is built: a key no widget has, a setting the widget has not, a
+  default the setting does not take are refused, and said (`WidgetOverrides`, `CollectWidgetsPass`). See
+  [dashboards.md](docs/dashboards.md#changing-a-widget).
+- `DashboardWidgetExtension` (autoconfigured): changes every widget of every `DashboardWidgetSource` - the bundle's
+  too - in code, without decorating `AttributeDashboardWidgets`; `DashboardWidget::withSetting()` / `setting()`,
+  `WidgetSetting::with()` and `DashboardWidget::APPEARANCE`, the name of a setting of how a card is drawn.
+- `DashboardWidgetDefinition`: the component of a widget reads its own definition, as configured and extended
+  (`this.widget`, `this.accent`, `this.tone`, `this.appearance`); `DashboardWidgets::definition($key)`. The clock, the
+  note and the quick actions draw their card by it: their accent and tone are no longer written in their templates,
+  the note and the quick actions pass their tone (`yellow`, `graphite`) as the clock did.
+- Ui:Widget: the prop `appearance`; its tone and appearance on the card, `data-tone` and `data-appearance`; the colour
+  of its icon `--crud-widget-accent` when a stylesheet sets it, else its accent (also the hand and the hub of the
+  clock). A widget on the grid of a dashboard has `data-widget="<key>"`.
+- Blocks of `panel/dashboard.html.twig`: `dashboard_item` (a widget on the grid, given `placement` and `title`),
+  `dashboard_item_controls` (its buttons in edit mode) and `dashboard_empty` (the empty dashboard). See
+  [panels.md](docs/panels.md#themes).
 
 ## v0.4.1
 

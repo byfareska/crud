@@ -49,6 +49,7 @@ byfareska_crud:
         share_role: ROLE_ADMIN
         disabled_widgets: [] # e.g. [panel.note]; the bundle's own: panel.clock, panel.note, panel.quick_actions
         columns: 12
+        widgets: {}          # by key, what changes in a widget: { panel.clock: { tone: ~ } }; see dashboards.md
 
     chart:
         day_bucket: ~        # postgresql | mysql | sqlite | a service id; default from the Doctrine platform
