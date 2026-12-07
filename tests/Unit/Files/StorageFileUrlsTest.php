@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Byfareska\Crud\Tests\Unit\Files;
 
+use Byfareska\Crud\Files\ConfiguredSignedScopeResolver;
 use Byfareska\Crud\Files\FileReference;
 use Byfareska\Crud\Files\FileRoutes;
 use Byfareska\Crud\Files\FileStorages;
 use Byfareska\Crud\Files\Flysystem\FlysystemFileStorage;
+use Byfareska\Crud\Files\SignedScopeResolver;
 use Byfareska\Crud\Files\StorageFileUrls;
 use Byfareska\Crud\Panel\Scope;
 use League\Flysystem\Filesystem;
@@ -124,6 +126,65 @@ final class StorageFileUrlsTest extends TestCase
         }
     }
 
+    public function testOutsideOfAPanelASignedFileHasNoAddressUnlessAPanelIsChosen(): void
+    {
+        $reference = FileReference::parse('private://ab/cd/invoice.pdf');
+
+        self::assertNull($this->worker(null)->url($reference), 'No panel: no address.');
+
+        $url = (string) $this->worker(new ConfiguredSignedScopeResolver(default: 'admin'))->url($reference);
+        // Absolute, by the context of the router: framework.router.default_uri outside of a request.
+        self::assertStringStartsWith('https://shop.example.com/admin/_files/download?', $url);
+        self::assertTrue($this->signer->check($url));
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        self::assertSame('private://ab/cd/invoice.pdf', $query['ref'] ?? null);
+    }
+
+    public function testAStorageMayNameAPanelOfItsOwn(): void
+    {
+        $urls = $this->worker(new ConfiguredSignedScopeResolver(['private' => 'partner'], 'admin'));
+
+        self::assertStringStartsWith(
+            'https://shop.example.com/partner/_files/download?',
+            (string) $urls->url(FileReference::parse('private://a.pdf')),
+        );
+    }
+
+    public function testAResolverOfTheApplicationChoosesByTheFile(): void
+    {
+        $urls = $this->worker(new class implements SignedScopeResolver {
+            public function scopeOf(FileReference $reference): ?string
+            {
+                return str_starts_with($reference->path, 'staff/') ? 'admin' : null;
+            }
+        });
+
+        self::assertNotNull($urls->url(FileReference::parse('private://staff/a.pdf')));
+        self::assertNull($urls->url(FileReference::parse('private://customers/a.pdf')));
+    }
+
+    public function testOnThePagesOfAPanelItsOwnAddresses(): void
+    {
+        $routes = new RouteCollection();
+        $routes->add(FileRoutes::download('admin'), new Route('/admin/_files/download'));
+        $routes->add(FileRoutes::download('partner'), new Route('/partner/_files/download'));
+        $requests = new RequestStack();
+        $requests->push(new Request(attributes: [Scope::ATTRIBUTE => 'admin']));
+        $urls = new StorageFileUrls(
+            $this->privateStorages(),
+            new ServiceLocator([]),
+            new UrlGenerator($routes, new RequestContext(host: 'panel.example.com')),
+            $this->signer,
+            $requests,
+            new ConfiguredSignedScopeResolver(default: 'partner'),
+        );
+
+        self::assertStringStartsWith(
+            'http://panel.example.com/admin/_files/download?',
+            (string) $urls->url(FileReference::parse('private://a.pdf')),
+        );
+    }
+
     public function testNoAddressesOfSomeFiles(): void
     {
         self::assertNull($this->urls->url(FileReference::parse('vault://a.pdf')));
@@ -131,6 +192,35 @@ final class StorageFileUrlsTest extends TestCase
         self::assertSame(
             'https://example.com/a.png',
             $this->urls->url(FileReference::parse('https://example.com/a.png')),
+        );
+    }
+
+    /**
+     * As in a worker, a command or an e-mail: no request, the router's context made of framework.router.default_uri.
+     */
+    private function worker(?SignedScopeResolver $resolver): StorageFileUrls
+    {
+        $routes = new RouteCollection();
+        $routes->add(FileRoutes::download('admin'), new Route('/admin/_files/download'));
+        $routes->add(FileRoutes::download('partner'), new Route('/partner/_files/download'));
+
+        return new StorageFileUrls(
+            $this->privateStorages(),
+            new ServiceLocator([]),
+            new UrlGenerator($routes, RequestContext::fromUri('https://shop.example.com/')),
+            $this->signer,
+            new RequestStack(),
+            $resolver,
+        );
+    }
+
+    private function privateStorages(): FileStorages
+    {
+        $storage = new FlysystemFileStorage(new Filesystem(new InMemoryFilesystemAdapter()));
+
+        return new FileStorages(
+            ['private' => ['url' => 'signed', 'ttl' => 3600]],
+            new ServiceLocator(['private' => static fn (): FlysystemFileStorage => $storage]),
         );
     }
 }

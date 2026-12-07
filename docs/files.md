@@ -68,6 +68,27 @@ from the request: rich text keeps the URLs of public storages (`public_url` or F
 references (`private://...`) have no host at all. Upload URLs work for a day and downloads for `ttl`; the URL
 of a `lazy` size has no expiry, so the browser can cache it.
 
+### Outside of a panel
+
+A worker, a command or an e-mail has no page of a panel, so a file of a `url: signed` storage has no download URL
+there (`file_url()` gives null), nor does a `lazy` size (the image itself is given). Name the panel whose URLs they
+get:
+
+```yaml
+byfareska_crud:
+    files:
+        signed_scope: panel          # every storage; one of "scopes" or of a resource, checked when the container is built
+        storages:
+            staff: { service: app.staff_storage, url: signed, signed_scope: admin }   # one of its own
+```
+
+On the pages of a panel the URLs are always of that panel. To choose by anything else - the panel of the one an
+e-mail goes to, by their roles - alias `SignedScopeResolver` (`scopeOf(FileReference): ?string`) to a class of yours.
+
+Those URLs are absolute too, and outside of a request their scheme and host come from the router's context: set
+`framework.router.default_uri` (`https://shop.example.com/`), or the URLs point to `http://localhost/`. The panel
+checks the signature against the host the request comes to, so it must be the one the user opens.
+
 ### Serving uploaded files
 
 A `public` storage under `public/` is served by the web server from the panel's origin. A field that accepts SVG or
@@ -177,6 +198,7 @@ Another editor is an object with `mount(textarea, { options, files, changed })` 
 | --- | --- |
 | `url` | `public` (the storage's URL, or `public_url` + path), `temporary` (works for `ttl` seconds, e.g. S3), `signed` (the panel's download URL), `none` |
 | `offload` | the web server sends signed files: `{ header: X-Accel-Redirect, prefix: /_protected/ }` |
+| `signed_scope` | the panel of its signed URLs outside of a panel, over `files.signed_scope` (see [Outside of a panel](#outside-of-a-panel)) |
 | `role`, `upload`, `library`, `urls`, `variants` | |
 
 With `offload`, the web server sends the file with the headers of its internal location, not those of the panel.

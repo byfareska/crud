@@ -40,6 +40,7 @@ use Byfareska\Crud\DependencyInjection\CollectCrudDeclarationsPass;
 use Byfareska\Crud\DependencyInjection\CrudDefaultTextsPass;
 use Byfareska\Crud\DependencyInjection\ImportMapPanelPass;
 use Byfareska\Crud\DependencyInjection\CollectWidgetsPass;
+use Byfareska\Crud\DependencyInjection\SignedScopePass;
 use Byfareska\Crud\DependencyInjection\ComponentCollisionPass;
 use Byfareska\Crud\DependencyInjection\PanelLiveUrlsPass;
 use Byfareska\Crud\Driver\Doctrine\ChoiceRelationFilterField;
@@ -129,6 +130,8 @@ use Byfareska\Crud\Files\RichTextFiles;
 use Byfareska\Crud\Files\ShardedPathGenerator;
 use Byfareska\Crud\Files\StorageFileLibrary;
 use Byfareska\Crud\Files\StorageFileUrls;
+use Byfareska\Crud\Files\ConfiguredSignedScopeResolver;
+use Byfareska\Crud\Files\SignedScopeResolver;
 use Byfareska\Crud\Files\OffloadHeader;
 use Byfareska\Crud\Files\UrlMode;
 use Intervention\Image\ImageManager;
@@ -503,6 +506,15 @@ final class CrudBundle extends AbstractBundle
                                             ->thenInvalid('%s is no strategy of sizes: eager, lazy or none.')
                                         ->end()
                                     ->end()
+                                    ->scalarNode('signed_scope')
+                                        ->info(
+                                            'The panel whose download address its files get (url: signed), and the '
+                                            . 'address that makes a size of its images (variants: lazy), where no '
+                                            . 'page of a panel is asked for (a worker, a command, an e-mail); '
+                                            . 'default files.signed_scope.',
+                                        )
+                                        ->defaultNull()
+                                    ->end()
                                     ->arrayNode('offload')
                                         ->info(
                                             'For "url: signed" on the disk of the server: PHP checks the address, the '
@@ -540,6 +552,16 @@ final class CrudBundle extends AbstractBundle
                                     . 'letter, and no scheme of addresses (http, https, ftp, data...): %s',
                                 )
                             ->end()
+                        ->end()
+                        ->scalarNode('signed_scope')
+                            ->info(
+                                'The panel whose download address a file of a storage with "url: signed" gets, and '
+                                . 'the address that makes a size of an image (variants: lazy), where no page of a '
+                                . 'panel is asked for (a worker, a command, an e-mail): one of "scopes" or of a '
+                                . 'resource. Null = none, the file has no address there. A storage may name its own; '
+                                . 'a SignedScopeResolver of yours chooses by anything else.',
+                            )
+                            ->defaultNull()
                         ->end()
                         ->arrayNode('path')
                             ->info('Where in its storage an upload goes (ShardedPathGenerator), or a PathGenerator.')
@@ -1093,6 +1115,8 @@ final class CrudBundle extends AbstractBundle
 
         // The classes of #[AsCrud] & co., including entities in directories excluded from the services.
         $container->addCompilerPass(new CollectCrudDeclarationsPass());
+        // After the declarations are collected: the panel of signed addresses outside of a panel is one of them.
+        $container->addCompilerPass(new SignedScopePass());
         // After the declarations are collected: the texts made of the names of the resources, first of the translator.
         $container->addCompilerPass(new CrudDefaultTextsPass());
         // The bundle's own translation files first, so one of the application or of any bundle overrides them.
@@ -1226,8 +1250,10 @@ final class CrudBundle extends AbstractBundle
      *     files: array{
      *         enabled: bool,
      *         default_storage: string|null,
+     *         signed_scope: string|null,
      *         storages: array<string, array{service: string, url: string, public_url: string|null, ttl: int,
-     *             role: string|null, upload: bool, library: string|null, urls: string|null, variants: string|null}>,
+     *             role: string|null, upload: bool, library: string|null, urls: string|null, variants: string|null,
+     *             signed_scope: string|null}>,
      *         path: array{generator: string|null, levels: int, width: int, length: int, keep_name: bool},
      *         library: string|null,
      *         entity: string,
@@ -1484,8 +1510,10 @@ final class CrudBundle extends AbstractBundle
      *
      * @param array{
      *     default_storage: string|null,
+     *     signed_scope: string|null,
      *     storages: array<string, array{service: string, url: string, public_url: string|null, ttl: int,
-     *         role: string|null, upload: bool, library: string|null, urls: string|null, variants: string|null}>,
+     *         role: string|null, upload: bool, library: string|null, urls: string|null, variants: string|null,
+     *         signed_scope: string|null}>,
      *     path: array{generator: string|null, levels: int, width: int, length: int, keep_name: bool},
      *     library: string|null,
      *     entity: string,
@@ -1516,6 +1544,7 @@ final class CrudBundle extends AbstractBundle
         $libraries = [];
         $urls = [];
         $settings = [];
+        $signedScopes = [];
         foreach ($config['storages'] as $name => $storage) {
             $id = 'byfareska_crud.files.storage.' . $name;
             if ($flysystem) {
@@ -1554,6 +1583,9 @@ final class CrudBundle extends AbstractBundle
             if ($storage['urls'] !== null) {
                 $urls[$name] = service($storage['urls']);
             }
+            if ($storage['signed_scope'] !== null) {
+                $signedScopes[$name] = $storage['signed_scope'];
+            }
             $settings[$name] = array_intersect_key(
                 $storage,
                 array_flip(['url', 'public_url', 'ttl', 'role', 'upload', 'offload']),
@@ -1578,6 +1610,13 @@ final class CrudBundle extends AbstractBundle
 
         $services->set(FileUploader::class)->arg('$maxSize', self::bytes($config['max_size']));
         $services->set(FileReferenceSigner::class)->arg('$secret', '%kernel.secret%');
+        // The panel of signed addresses outside of a panel; SignedScopePass checks there is one of that name.
+        $services->set(ConfiguredSignedScopeResolver::class)->args([$signedScopes, $config['signed_scope']]);
+        $services->alias(SignedScopeResolver::class, ConfiguredSignedScopeResolver::class);
+        $container->parameters()->set(
+            SignedScopePass::PARAMETER,
+            array_values(array_unique(array_filter([$config['signed_scope'], ...array_values($signedScopes)]))),
+        );
         $services->set(StorageFileUrls::class)
             ->arg('$own', service_locator($urls))
             ->arg('$router', service('router'));

@@ -35,6 +35,8 @@
 
 ### Changed
 
+- `StorageFileUrls` takes a `SignedScopeResolver $signedScope` in place of `?string $scope` (BC break for a compiler
+  pass that set `$scope`). Upgrading: drop the pass and set `byfareska_crud.files.signed_scope` to that panel.
 - **The bundle's texts are in a translation domain of their own, `byfareska_crud`** (BC break), no longer in
   `messages`: its files are `translations/byfareska_crud+intl-icu.<locale>.yaml`, and a file of that domain of the
   application (ICU or not) or of any bundle overrides them. The texts of the resources (`crud.<name>.*`) stay in
@@ -57,6 +59,12 @@
 
 ### Added
 
+- `byfareska_crud.files.signed_scope`, `files.storages.<name>.signed_scope` and the service `SignedScopeResolver`:
+  the panel whose URLs a file of a `url: signed` storage (its download) and a `lazy` size of an image get where no
+  page of a panel is asked for - a worker, a command, an e-mail. They had none there (null, the image itself for a
+  size). A panel that is none of `scopes` nor of a resource is refused when the container is built. Alias
+  `SignedScopeResolver` to choose by anything else (the panel of the one an e-mail goes to). The URLs are absolute by
+  `framework.router.default_uri` outside of a request. See [files.md](docs/files.md#outside-of-a-panel).
 - `byfareska_crud.wall_clock` and the service `WallClock`: how a date is handed to a translation that formats it
   (`crud_wall_clock`, the values of type `date` and `day`, `time_ago`) to show the time of the zone of the panel.
   `shift` (the default, as before) relabels it to the default zone of PHP, the one ICU formats in; `zone_aware`

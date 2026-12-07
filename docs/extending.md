@@ -25,6 +25,7 @@ class of yours, or change part of one with `#[AsDecorator(...)]`.
 | `PaletteSearch`, `PaletteRanker` | see [command-palette.md](command-palette.md) |
 | `DashboardLayouts`, `DashboardPolicy`, `DashboardKey`, `DashboardContext` | see [dashboards.md](dashboards.md) |
 | `ChartTimezone`, `DayBucket` | see [dashboards.md](dashboards.md#charts) |
+| `SignedScopeResolver` | the panel whose URLs a signed file gets outside of a panel (see [files.md](files.md#outside-of-a-panel)) |
 | `WallClock` | how a date reaches a translation that formats it, in the zone of the panel (see [texts.md](texts.md#dates)) |
 
 ## Resources declared in code

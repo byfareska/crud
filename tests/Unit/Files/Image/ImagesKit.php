@@ -46,6 +46,9 @@ final class ImagesKit
 
     public RequestStack $requests;
 
+    /** The routes of files of the panel "admin". */
+    public RouteCollection $routes;
+
     public MemoryLogger $logger;
 
     public FakeImageResizer $resizer;
@@ -90,6 +93,7 @@ final class ImagesKit
         $routes = new RouteCollection();
         $routes->add(FileRoutes::download('admin'), new Route('/admin/_files/download'));
         $routes->add(FileRoutes::variant('admin'), new Route('/admin/_files/variant'));
+        $this->routes = $routes;
         $this->requests = new RequestStack();
         $this->requests->push(new Request(attributes: [Scope::ATTRIBUTE => 'admin']));
         $this->signer = new UriSigner('secret');

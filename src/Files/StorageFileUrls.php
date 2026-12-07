@@ -27,8 +27,8 @@ final readonly class StorageFileUrls implements FileUrls
 {
     /**
      * @param ContainerInterface $own the FileUrls of the storages that name one ("urls"), by name
-     * @param string|null $scope the panel whose download address a signed file gets outside of a panel; null = only
-     *     on the pages of a panel
+     * @param SignedScopeResolver|null $signedScope the panel whose addresses a signed file and a lazy size of an
+     *     image get outside of the pages of a panel; null = they have none there
      * @param ImageVariants|null $variants the sizes of images; null = none (byfareska_crud.files.images disabled)
      */
     public function __construct(
@@ -37,7 +37,7 @@ final readonly class StorageFileUrls implements FileUrls
         private UrlGeneratorInterface $router,
         private UriSigner $signer,
         private RequestStack $requestStack,
-        private ?string $scope = null,
+        private ?SignedScopeResolver $signedScope = null,
         private ?ImageVariants $variants = null,
     ) {
     }
@@ -136,7 +136,7 @@ final readonly class StorageFileUrls implements FileUrls
             $settings->url === UrlMode::None => null,
             $settings->url === UrlMode::Signed => $this->signed($reference, $settings->ttl, $variant),
             $settings->variants === VariantStrategy::Lazy => $this->lazy($reference, $variant)
-                // Outside of a panel there is no address that makes it: the image itself.
+                // No panel to make it (SignedScopeResolver): the image itself.
                 ?? $this->url($reference),
             default => $this->url($variants->referenceOf($reference, $variant)),
         };
@@ -148,7 +148,7 @@ final readonly class StorageFileUrls implements FileUrls
      */
     private function lazy(FileReference $reference, string $variant): ?string
     {
-        $scope = $this->currentScope();
+        $scope = $this->scopeOf($reference);
         if ($scope === null) {
             return null;
         }
@@ -165,11 +165,15 @@ final readonly class StorageFileUrls implements FileUrls
         return $this->signer->sign($url);
     }
 
-    private function currentScope(): ?string
+    /**
+     * The panel of the page asked for, else the one SignedScopeResolver chooses (a worker, a command, an e-mail).
+     * The address is absolute: outside of a request its host is that of the router's context (default_uri).
+     */
+    private function scopeOf(FileReference $reference): ?string
     {
         $scope = $this->requestStack->getMainRequest()?->attributes->get(Scope::ATTRIBUTE);
 
-        return is_string($scope) && $scope !== '' ? $scope : $this->scope;
+        return is_string($scope) && $scope !== '' ? $scope : $this->signedScope?->scopeOf($reference);
     }
 
     /**
@@ -188,7 +192,7 @@ final readonly class StorageFileUrls implements FileUrls
 
     private function signed(FileReference $reference, int $ttl, ?string $variant = null): ?string
     {
-        $scope = $this->currentScope();
+        $scope = $this->scopeOf($reference);
         if ($scope === null) {
             return null;
         }

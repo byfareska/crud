@@ -7,6 +7,8 @@ namespace Byfareska\Crud\Tests\Functional\App;
 use Byfareska\Crud\CrudBundle;
 use Byfareska\Crud\Tests\Functional\Module\ModuleBundle;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
+use League\Flysystem\Filesystem;
+use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Bundle\TwigBundle\TwigBundle;
@@ -16,6 +18,8 @@ use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 use Symfony\UX\LiveComponent\LiveComponentBundle;
 use Symfony\UX\StimulusBundle\StimulusBundle;
 use Symfony\UX\TwigComponent\TwigComponentBundle;
+
+use function Symfony\Component\DependencyInjection\Loader\Configurator\inline_service;
 
 /**
  * An application of the bundle, as one is set up: FrameworkBundle with its translator and translation files of its
@@ -84,7 +88,8 @@ final class TestKernel extends Kernel
             'translator' => ['default_path' => __DIR__ . '/translations', 'fallbacks' => ['en']],
             'csrf_protection' => true,
             'session' => ['storage_factory_id' => 'session.storage.factory.mock_file'],
-            'router' => ['utf8' => true],
+            // The address of the application outside of a request (a worker, a command): of absolute addresses.
+            'router' => ['utf8' => true, 'default_uri' => 'https://shop.example.com/'],
         ]);
         $container->extension('twig', ['default_path' => __DIR__ . '/templates']);
         $container->extension('doctrine', [
@@ -128,6 +133,8 @@ final class TestKernel extends Kernel
         $services->defaults()->autowire()->autoconfigure();
         $services->load(__NAMESPACE__ . '\\', __DIR__ . '/')
             ->exclude([__DIR__ . '/TestKernel.php', __DIR__ . '/{translations,templates,themes}']);
+        // A storage of files in memory, for a configuration that enables byfareska_crud.files.
+        $services->set('app.files', Filesystem::class)->args([inline_service(InMemoryFilesystemAdapter::class)]);
     }
 
     protected function configureRoutes(RoutingConfigurator $routes): void
