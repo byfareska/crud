@@ -4,7 +4,7 @@
 {% set item = 'flex w-full items-center gap-2 text-start' %}
 <details {{ attributes.defaults({class: 'relative', 'data-dropdown': true, 'data-controller': 'dropdown', 'data-action': 'toggle->dropdown#toggle keydown.esc->dropdown#escape'}) }}>
     <summary class="flex cursor-pointer list-none rounded-full [&::-webkit-details-marker]:hidden" aria-label="{{ 'panel.user_menu.label'|trans({}, 'byfareska_crud') }}">
-        <twig:Ui:Avatar :name="name" :src="account.user.avatar ?? null" />
+        <twig:Ui:Avatar :name="name" :src="account.avatarUrl" />
     </summary>
     <ul class="menu z-50 min-w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-xl" data-dropdown-target="menu" data-action="click->dropdown#choose">
         {% if account.user %}

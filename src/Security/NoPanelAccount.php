@@ -19,6 +19,11 @@ final readonly class NoPanelAccount implements PanelAccount
         return null;
     }
 
+    public function avatarUrl(): ?string
+    {
+        return null;
+    }
+
     public function identifier(): ?string
     {
         return null;

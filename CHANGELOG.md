@@ -35,6 +35,10 @@
 
 ### Changed
 
+- `PanelAccount` has the method `avatarUrl(): ?string` (BC break for a class of the application implementing it).
+  Upgrading: add it - `return $this->inner->avatarUrl();` in a decorator, or the address of the user's picture. A
+  theme's own `components/Panel/UserMenu.html.twig` should give `Ui:Avatar` `:src="account.avatarUrl"` in place of
+  `account.user.avatar ?? null`.
 - `StorageFileUrls` takes a `SignedScopeResolver $signedScope` in place of `?string $scope` (BC break for a compiler
   pass that set `$scope`). Upgrading: drop the pass and set `byfareska_crud.files.signed_scope` to that panel.
 - **The bundle's texts are in a translation domain of their own, `byfareska_crud`** (BC break), no longer in
@@ -59,6 +63,11 @@
 
 ### Added
 
+- `PanelAccount::avatarUrl()`: the picture of the one signed in, which the user menu of every theme shows (it read
+  `account.user.avatar` itself). `SecurityPanelAccount` reads the property of the user `byfareska_crud.account.avatar`
+  names (`avatar` by default; `~` for none): an address, or a reference to a file of `byfareska_crud.files`, shown at
+  the URL of its `thumbnail` - a file kept in a private storage no longer gives the browser a `private://` address.
+  See [panels.md](docs/panels.md#the-signed-in-user).
 - `byfareska_crud.files.signed_scope`, `files.storages.<name>.signed_scope` and the service `SignedScopeResolver`:
   the panel whose URLs a file of a `url: signed` storage (its download) and a `lazy` size of an image get where no
   page of a panel is asked for - a worker, a command, an e-mail. They had none there (null, the image itself for a

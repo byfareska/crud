@@ -1074,6 +1074,19 @@ final class CrudBundle extends AbstractBundle
                         ->end()
                     ->end()
                 ->end()
+                ->arrayNode('account')
+                    ->info('The one signed in, as the user menu shows them (PanelAccount).')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('avatar')
+                            ->info(
+                                'The property (a path of PropertyAccess) of the user holding their picture: an address '
+                                . 'or a reference to a file of "files" (its "thumbnail"). Null = none, their initials.',
+                            )
+                            ->defaultValue('avatar')
+                        ->end()
+                    ->end()
+                ->end()
                 ->enumNode('wall_clock')
                     ->info(
                         'How a date is handed to a translation that formats it (crud_wall_clock, time_ago), to show '
@@ -1238,6 +1251,7 @@ final class CrudBundle extends AbstractBundle
      *         widgets: array<string, array<string, mixed>>,
      *     },
      *     chart: array{day_bucket: string|null, stored_timezone: string|null},
+     *     account: array{avatar: string|null},
      *     wall_clock: string,
      *     keyboard: array{
      *         enabled: bool,
@@ -1323,6 +1337,7 @@ final class CrudBundle extends AbstractBundle
         ]));
         $parameters->set('byfareska_crud.form_themes', array_values($config['form_themes']));
         $parameters->set('byfareska_crud.chart.stored_timezone', $config['chart']['stored_timezone']);
+        $parameters->set('byfareska_crud.account.avatar', $config['account']['avatar']);
         $parameters->set('byfareska_crud.keyboard.enabled', $config['keyboard']['enabled']);
         $parameters->set('byfareska_crud.keyboard.shortcuts', $config['keyboard']['shortcuts']);
         $parameters->set('byfareska_crud.keyboard.actions', $config['keyboard']['actions']);

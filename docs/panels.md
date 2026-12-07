@@ -100,10 +100,39 @@ only at run time.
 | --- | --- | --- |
 | `Actor` | reads Symfony Security; without it nobody is signed in and no role is granted | a different source of roles |
 | `UserIdMapper` | `getId()` of the user, else its identifier | `'customer:' . $user->getId()` when two user classes share ids |
-| `PanelAccount` | name, identifier, the firewall's logout (with its CSRF token), the way back from `switch_user` | single sign-on logouts |
+| `PanelAccount` | name, picture, identifier, the firewall's logout (with its CSRF token), the way back from `switch_user` | single sign-on logouts, a name or a picture read elsewhere |
 | `IdMapper` | ids as in JSON | ids of a kind of your own |
 
 A `role` that nobody can check (no SecurityBundle) means nobody, not everybody.
+
+The menu calls the user by `name()`: `__toString()` of the user, else their identifier. Their picture is
+`avatarUrl()`: the property of the user `account.avatar` names (`avatar` by default: `getAvatar()`, `$avatar`...),
+either an address (`/images/ann.png`, `https://...`) or a reference to a file of [files](files.md)
+(`public://ab/cd/x7k2.jpg`), shown at the URL of its `thumbnail`. Without one the menu shows their initials.
+
+```yaml
+byfareska_crud:
+    account:
+        avatar: profile.photo    # a path of PropertyAccess; ~ = no picture
+```
+
+For a name or a picture from elsewhere (a profile service, Gravatar), decorate the account and change only that:
+
+```php
+#[AsDecorator(PanelAccount::class)]
+final readonly class ProfileAccount implements PanelAccount
+{
+    public function __construct(#[AutowireDecorated] private PanelAccount $inner, private Profiles $profiles) {}
+
+    public function avatarUrl(): ?string
+    {
+        return $this->profiles->photoOf($this->inner->identifier());
+    }
+
+    public function name(): ?string { return $this->inner->name(); }
+    // user(), identifier(), logoutUrl(), impersonationExitUrl(): $this->inner's
+}
+```
 
 The user menu signs out with a POST to `logoutUrl()` without its query: every parameter of the query (the CSRF token
 of the firewall's `logout`) is a hidden field, where a double-submit CSRF script finds it. A theme of your own does

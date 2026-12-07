@@ -52,6 +52,9 @@ byfareska_crud:
         columns: 12
         widgets: {}          # by key, what changes in a widget: { panel.clock: { tone: ~ } }; see dashboards.md
 
+    account:
+        avatar: avatar       # the property of the user holding their picture: an address or a file; ~ = initials
+                             # (see panels.md#the-signed-in-user)
     wall_clock: shift        # shift | zone_aware: how dates reach a translation that formats them (texts.md#dates)
 
     chart:

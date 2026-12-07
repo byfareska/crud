@@ -4,7 +4,7 @@
 {# In the dark top bar: a .nav-link, its menu placed by Bootstrap's navbar (position-absolute). #}
 <div {{ attributes.defaults({class: 'nav-item dropdown'}) }}>
     <button class="btn btn-link nav-link px-2 py-1 d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ 'panel.user_menu.label'|trans({}, 'byfareska_crud') }}">
-        <twig:Ui:Avatar :name="name" :src="account.user.avatar ?? null" />
+        <twig:Ui:Avatar :name="name" :src="account.avatarUrl" />
         {% if name %}<span class="d-none d-lg-inline small">{{ name }}</span>{% endif %}
     </button>
     <div class="dropdown-menu dropdown-menu-end shadow position-absolute">
