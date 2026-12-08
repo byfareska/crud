@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## v0.5.0
+
+A theme or an application changes the panel without copying its templates: class tokens, hooks, blocks and page
+attributes in every theme, an opt-in keyboard layer, widgets changed from the configuration, resizable panels, and the
+list a record's pages lead back to as it was left. Links, signed files, dates and texts work outside of a panel
+request too. The bundle's texts have a domain of their own (`byfareska_crud`): read Changed, some changes break
+overrides and implementations of the bundle's interfaces.
+
 ### Fixed
 
 - The edit page of a Doctrine resource with a list of enums (a `simple_array` or `json` column with an `enumType`) and
