@@ -106,7 +106,8 @@ The URLs are absolute (`absolute: false` for a path). Outside of a request their
 router's context: set `framework.router.default_uri` (`https://shop.example.com/`), or they point to
 `http://localhost/` - unless the route import of the panel has a `host` of its own. The parameters of the prefix
 (`/{shop}/portal`) are those `PageParameters` holds - a job runs within those it carried, `PageParameters::within()`
-- or given in `parameters`.
+- or given in `parameters`. The language is the translator's: run the work within the one of the
+recipient, `LocaleSwitcher::runWithLocale()` (see [texts.md](texts.md#outside-of-a-request)).
 
 `default_scope` is also the panel `Scopes::current()` gives there - the theme and the brand of a template of the
 bundle drawn into an e-mail - and the one of the signed URLs of files ([files.md](files.md#outside-of-a-panel)).

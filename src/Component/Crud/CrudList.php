@@ -408,6 +408,7 @@ class CrudList implements ScopedComponent
                 input: $input,
                 parameters: $this->pageParameters?->all() ?? [],
                 actor: $this->actor?->id(),
+                locale: $this->translator->getLocale(),
             );
         }
 
@@ -427,6 +428,7 @@ class CrudList implements ScopedComponent
             input: $input,
             parameters: $this->pageParameters?->all() ?? [],
             actor: $this->actor?->id(),
+            locale: $this->translator->getLocale(),
         );
     }
 

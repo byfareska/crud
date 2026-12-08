@@ -93,6 +93,10 @@
   names (`avatar` by default; `~` for none): an address, or a reference to a file of `byfareska_crud.files`, shown at
   the URL of its `thumbnail` - a file kept in a private storage no longer gives the browser a `private://` address.
   See [panels.md](docs/panels.md#the-signed-in-user).
+- `BulkSelection::$locale`: the language of the one who chose the records, carried by a bulk action sent to a queue
+  with its `parameters` and `actor`, so its job writes its texts in it (`LocaleSwitcher::runWithLocale()`); a worker
+  has the default locale of the translator. The texts of the bundle outside of a request follow Symfony's
+  `LocaleSwitcher` - no locale of the bundle's to set. See [texts.md](docs/texts.md#outside-of-a-request).
 - `byfareska_crud.timezone` and `ConfiguredChartTimezone`, the `ChartTimezone` of the bundle now: the zone the panel
   shows times in (the periods of the charts, the dates of the translations through the `WallClock`) - for everybody,
   and where nobody is signed in: a worker, a command, an e-mail. Null (the default) is the zone of Twig, as before.

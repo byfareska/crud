@@ -100,6 +100,29 @@ are handed to it through a `WallClock`, so that they show the time of the zone t
 
 Alias `WallClock` to a class of yours for another rule. A day (`'2026-10-19'`, no time) stays that day in both.
 
+## Outside of a request
+
+A worker, a command, an e-mail have no request, so no language of the one asking: the bundle's texts and those of the
+resources are in `framework.default_locale` there - the toasts, the labels of a template of the bundle drawn into an
+e-mail, the names of the columns of an export a job writes, the dates of `crud_wall_clock`. The bundle has no locale
+of its own to set: run the work within the language of the one it is for, with Symfony's `LocaleSwitcher`, which sets
+the translator, the locale of `intl` and the `_locale` of the router's context (a prefix `/{_locale}/admin` of a link
+of `RecordUrls`) and puts them back after:
+
+```php
+public function __invoke(ExportOrders $message): void
+{
+    $this->localeSwitcher->runWithLocale($message->locale ?? $this->defaultLocale, function () use ($message): void {
+        // the headings, the values and the e-mail in the language of the one who asked
+    });
+}
+```
+
+A bulk action sent to a queue carries what its job needs of the page it was chosen on: the `BulkSelection`'s
+`parameters` (`PageParameters::within()`), `actor`, and `locale`, the language of the one who chose the records.
+`byfareska:crud:command-palette:index` writes the entries of the palette in each language of `command_palette.locales`
+by itself. The zone of the times is `byfareska_crud.timezone` there (see [dashboards.md](dashboards.md#time-zone)).
+
 ## Refusals
 
 What is refused (a validation error, a guard, a database constraint) is shown by the `FailureMessage` service with a

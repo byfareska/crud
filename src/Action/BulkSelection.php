@@ -55,6 +55,8 @@ final class BulkSelection
      *     of /{tenant}/admin, the category of a list of its products) - what a job sent to a queue carries with the
      *     filters, and its handler runs within (PageParameters::within())
      * @param string|null $actor the id of the one who chose them (Actor::id()): whom a job does it for
+     * @param string|null $locale the language of the one who chose them: what the texts of a job are written in (its
+     *     handler runs within it, LocaleSwitcher::runWithLocale()) - a worker has the default locale of the translator
      */
     public function __construct(
         public readonly AsCrud $crud,
@@ -68,6 +70,7 @@ final class BulkSelection
         public readonly ?string $input = null,
         public readonly array $parameters = [],
         public readonly ?string $actor = null,
+        public readonly ?string $locale = null,
     ) {
         $this->count = $count ?? count($this->chosen);
     }

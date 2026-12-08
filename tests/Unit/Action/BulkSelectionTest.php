@@ -20,6 +20,24 @@ final class BulkSelectionTest extends TestCase
         self::assertFalse($selection->allMatching);
     }
 
+    public function testWhatAJobSentToAQueueCarries(): void
+    {
+        $selection = new BulkSelection(
+            $this->crud(),
+            ['7'],
+            filters: ['status' => 'open'],
+            parameters: ['shop' => 'acme'],
+            actor: '42',
+            locale: 'pl',
+        );
+
+        self::assertSame(['status' => 'open'], $selection->filters);
+        self::assertSame(['shop' => 'acme'], $selection->parameters);
+        self::assertSame('42', $selection->actor);
+        self::assertSame('pl', $selection->locale, 'What its texts are written in: LocaleSwitcher::runWithLocale().');
+        self::assertNull(new BulkSelection($this->crud(), ['7'])->locale);
+    }
+
     public function testEveryMatchIsReadOnlyWhenAskedForAndOnce(): void
     {
         $read = 0;

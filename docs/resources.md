@@ -194,7 +194,9 @@ resource is for (give the `BulkDeleteAction` a `role` to restrict it).
 
 When the user selects a whole page, they're offered "select all N matching". The action then receives a
 `BulkSelection` with `allMatching`, `count`, lazily-read `ids`, `each()` for streaming, and the list's `filters` and
-`sort`, so a queued job can read the same records again with `CrudListQuery`.
+`sort`, so a queued job can read the same records again with `CrudListQuery` - with the `parameters` of the page
+(`PageParameters::within()`), the `actor` who chose them and their `locale` (`LocaleSwitcher::runWithLocale()`, see
+[texts.md](texts.md#outside-of-a-request)).
 
 A bulk action of your own is a `BulkAction` plus its `BulkActionHandler` (`button()`, `run()` → `BulkResult`).
 
