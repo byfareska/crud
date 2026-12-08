@@ -66,6 +66,10 @@ final class SecurityPanelAccountTest extends TestCase
             {
                 return [];
             }
+
+            public function eraseCredentials(): void
+            {
+            }
         };
 
         self::assertSame('/images/ann.png', $this->account($user, avatar: 'photo')->avatarUrl());
@@ -92,6 +96,10 @@ final class SecurityPanelAccountTest extends TestCase
             public function getRoles(): array
             {
                 return [];
+            }
+
+            public function eraseCredentials(): void
+            {
             }
         };
     }
