@@ -93,6 +93,17 @@
   names (`avatar` by default; `~` for none): an address, or a reference to a file of `byfareska_crud.files`, shown at
   the URL of its `thumbnail` - a file kept in a private storage no longer gives the browser a `private://` address.
   See [panels.md](docs/panels.md#the-signed-in-user).
+- `RecordUrls` and `crud_record_url()`: the address of a page of a record (or of a resource) from anywhere - a
+  notification, an e-mail, a message of a worker, a command - absolute by `framework.router.default_uri` outside of a
+  request, its id as `IdMapper` writes it, the parameters of the prefix of the panel those `PageParameters` holds
+  (`within()` in a job). A resource is in one panel, its routes are of that panel; for a record in resources of
+  several panels (`['order', 'my_order']`) the one of the panel of the page is taken, elsewhere the one of
+  `byfareska_crud.default_scope`, or of a `RecordScopeResolver` of the application (the panel of the one an e-mail
+  goes to). See [panels.md](docs/panels.md#outside-of-a-panel).
+- `byfareska_crud.default_scope`: the panel of what is made where no page of a panel is asked for - a link to a
+  record of several panels, the signed URLs of files (`files.signed_scope` over it) and the panel
+  `Scopes::current()` gives there (the first of `scopes` until set). A name that is no panel is refused when the
+  container is built (`ScopeNamesPass`, in place of `SignedScopePass`), its error naming the key.
 - `byfareska_crud.files.signed_scope`, `files.storages.<name>.signed_scope` and the service `SignedScopeResolver`:
   the panel whose URLs a file of a `url: signed` storage (its download) and a `lazy` size of an image get where no
   page of a panel is asked for - a worker, a command, an e-mail. They had none there (null, the image itself for a

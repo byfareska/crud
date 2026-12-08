@@ -72,12 +72,14 @@ of a `lazy` size has no expiry, so the browser can cache it.
 
 A worker, a command or an e-mail has no page of a panel, so a file of a `url: signed` storage has no download URL
 there (`file_url()` gives null), nor does a `lazy` size (the image itself is given). Name the panel whose URLs they
-get:
+get - `byfareska_crud.default_scope`, the panel of all that is made outside of a panel (see
+[panels.md](panels.md#outside-of-a-panel)), or one of files only:
 
 ```yaml
 byfareska_crud:
     files:
-        signed_scope: panel          # every storage; one of "scopes" or of a resource, checked when the container is built
+        signed_scope: panel          # every storage, default byfareska_crud.default_scope; one of "scopes" or of a
+                                     # resource, checked when the container is built
         storages:
             staff: { service: app.staff_storage, url: signed, signed_scope: admin }   # one of its own
 ```

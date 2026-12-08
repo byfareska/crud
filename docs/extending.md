@@ -26,6 +26,7 @@ class of yours, or change part of one with `#[AsDecorator(...)]`.
 | `DashboardLayouts`, `DashboardPolicy`, `DashboardKey`, `DashboardContext` | see [dashboards.md](dashboards.md) |
 | `ChartTimezone`, `DayBucket` | see [dashboards.md](dashboards.md#charts) |
 | `SignedScopeResolver` | the panel whose URLs a signed file gets outside of a panel (see [files.md](files.md#outside-of-a-panel)) |
+| `RecordScopeResolver` | the panel of a link to a record in resources of several panels, outside of a panel (see [panels.md](panels.md#outside-of-a-panel)) |
 | `WallClock` | how a date reaches a translation that formats it, in the zone of the panel (see [texts.md](texts.md#dates)) |
 
 ## Resources declared in code

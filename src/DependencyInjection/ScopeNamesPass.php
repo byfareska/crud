@@ -11,13 +11,15 @@ use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 /**
- * A panel named by byfareska_crud.files.signed_scope (or by the signed_scope of a storage) is one there is: of
- * byfareska_crud.scopes, or one an #[AsCrud] resource is in. A typo would leave every signed address of a worker or
- * an e-mail null, silently. After CollectCrudDeclarationsPass, which finds the resources.
+ * A panel the configuration names - byfareska_crud.default_scope, files.signed_scope, the signed_scope of a storage -
+ * is one there is: of byfareska_crud.scopes, or one an #[AsCrud] resource is in. A typo would leave every link and
+ * signed address of a worker or an e-mail of no panel, silently. After CollectCrudDeclarationsPass, which finds the
+ * resources.
  */
-final class SignedScopePass implements CompilerPassInterface
+final class ScopeNamesPass implements CompilerPassInterface
 {
-    public const string PARAMETER = 'byfareska_crud.files.signed_scopes';
+    /** The panels named, by the key of the configuration naming them ("files.storages.staff.signed_scope"). */
+    public const string PARAMETER = 'byfareska_crud.named_scopes';
 
     public function process(ContainerBuilder $container): void
     {
@@ -43,11 +45,12 @@ final class SignedScopePass implements CompilerPassInterface
             }
         }
 
-        foreach ($named as $scope) {
+        foreach ($named as $key => $scope) {
             if (!in_array($scope, $known, true)) {
                 throw new LogicException(sprintf(
-                    'byfareska_crud.files: the signed_scope "%s" is no panel - not in byfareska_crud.scopes nor the '
-                    . 'scope of a resource (the panels: %s). Configure it under byfareska_crud.scopes.',
+                    'byfareska_crud.%s: "%s" is no panel - not in byfareska_crud.scopes nor the scope of a resource '
+                    . '(the panels: %s). Configure it under byfareska_crud.scopes.',
+                    $key,
                     is_scalar($scope) ? (string) $scope : get_debug_type($scope),
                     implode(', ', array_unique($known)) ?: 'none',
                 ));

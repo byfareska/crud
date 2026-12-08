@@ -40,7 +40,7 @@ use Byfareska\Crud\DependencyInjection\CollectCrudDeclarationsPass;
 use Byfareska\Crud\DependencyInjection\CrudDefaultTextsPass;
 use Byfareska\Crud\DependencyInjection\ImportMapPanelPass;
 use Byfareska\Crud\DependencyInjection\CollectWidgetsPass;
-use Byfareska\Crud\DependencyInjection\SignedScopePass;
+use Byfareska\Crud\DependencyInjection\ScopeNamesPass;
 use Byfareska\Crud\DependencyInjection\ComponentCollisionPass;
 use Byfareska\Crud\DependencyInjection\PanelLiveUrlsPass;
 use Byfareska\Crud\Driver\Doctrine\ChoiceRelationFilterField;
@@ -190,6 +190,8 @@ use Byfareska\Crud\Routing\PanelLiveUrls;
 use Symfony\Component\DependencyInjection\Reference;
 use Byfareska\Crud\Chart\ChartTimezone;
 use Byfareska\Crud\Chart\TwigChartTimezone;
+use Byfareska\Crud\Routing\ConfiguredRecordScopeResolver;
+use Byfareska\Crud\Routing\RecordScopeResolver;
 use Byfareska\Crud\Translation\ShiftedWallClock;
 use Byfareska\Crud\Translation\WallClock;
 use Byfareska\Crud\Translation\ZoneAwareWallClock;
@@ -558,7 +560,8 @@ final class CrudBundle extends AbstractBundle
                                 'The panel whose download address a file of a storage with "url: signed" gets, and '
                                 . 'the address that makes a size of an image (variants: lazy), where no page of a '
                                 . 'panel is asked for (a worker, a command, an e-mail): one of "scopes" or of a '
-                                . 'resource. Null = none, the file has no address there. A storage may name its own; '
+                                . 'resource. Null = default_scope, else none: the file has no address there. A '
+                                . 'storage may name its own; '
                                 . 'a SignedScopeResolver of yours chooses by anything else.',
                             )
                             ->defaultNull()
@@ -852,6 +855,17 @@ final class CrudBundle extends AbstractBundle
                         ->end()
                     ->end()
                 ->end()
+                ->scalarNode('default_scope')
+                    ->info(
+                        'The panel of what is made where no page of a panel is asked for (a worker, a command, an '
+                        . 'e-mail, a page of the site): of a link to a record of resources in several panels '
+                        . '(RecordUrls), of the signed addresses of files (files.signed_scope over it), the panel '
+                        . 'drawn there (its theme, its brand). One of "scopes" or of a resource. Null = none: the '
+                        . 'first resource named, no signed addresses, the first of "scopes". A RecordScopeResolver of '
+                        . 'yours chooses by anything else.',
+                    )
+                    ->defaultNull()
+                ->end()
                 ->arrayNode('value_themes')
                     ->info(
                         'Templates of blocks the values and the layouts of every resource are printed with, looked '
@@ -1128,8 +1142,8 @@ final class CrudBundle extends AbstractBundle
 
         // The classes of #[AsCrud] & co., including entities in directories excluded from the services.
         $container->addCompilerPass(new CollectCrudDeclarationsPass());
-        // After the declarations are collected: the panel of signed addresses outside of a panel is one of them.
-        $container->addCompilerPass(new SignedScopePass());
+        // After the declarations are collected: a panel the configuration names (default_scope) is one of them.
+        $container->addCompilerPass(new ScopeNamesPass());
         // After the declarations are collected: the texts made of the names of the resources, first of the translator.
         $container->addCompilerPass(new CrudDefaultTextsPass());
         // The bundle's own translation files first, so one of the application or of any bundle overrides them.
@@ -1234,6 +1248,7 @@ final class CrudBundle extends AbstractBundle
      *     color_themes: list<string>,
      *     dark_color_themes: list<string>,
      *     scopes: array<string, array<string, mixed>>,
+     *     default_scope: string|null,
      *     value_themes: list<string>,
      *     form_themes: list<string>,
      *     command_palette: array{
@@ -1321,6 +1336,7 @@ final class CrudBundle extends AbstractBundle
         $parameters->set('byfareska_crud.color_themes', array_values($config['color_themes']));
         $parameters->set('byfareska_crud.dark_color_themes', array_values($config['dark_color_themes']));
         $parameters->set('byfareska_crud.scopes', $config['scopes']);
+        $parameters->set('byfareska_crud.default_scope', $config['default_scope']);
         $parameters->set('byfareska_crud.command_palette.suggested', $config['command_palette']['suggested']);
         $parameters->set('byfareska_crud.command_palette.locales', $config['command_palette']['locales']);
         $parameters->set('byfareska_crud.command_palette.limit', $config['command_palette']['limit']);
@@ -1403,6 +1419,7 @@ final class CrudBundle extends AbstractBundle
         $services->alias(DtoFactory::class, ConstructorDtoFactory::class);
         $services->alias(DashboardKey::class, ParametersDashboardKey::class);
         $services->alias(ChartTimezone::class, TwigChartTimezone::class);
+        $services->alias(RecordScopeResolver::class, ConfiguredRecordScopeResolver::class);
         $services->alias(WallClock::class, match ($config['wall_clock']) {
             'zone_aware' => ZoneAwareWallClock::class,
             default => ShiftedWallClock::class,
@@ -1514,9 +1531,16 @@ final class CrudBundle extends AbstractBundle
             throw new LogicException('byfareska_crud.rich_text.files uploads with byfareska_crud.files enabled only.');
         }
         $parameters->set('byfareska_crud.files.enabled', $config['files']['enabled']);
+        // The panels the configuration names, by where: ScopeNamesPass checks there is one of each name.
+        $named = ['default_scope' => $config['default_scope']];
         if ($config['files']['enabled']) {
-            $this->loadFiles($config['files'], $container, $hasOrm);
+            $named['files.signed_scope'] = $config['files']['signed_scope'];
+            foreach ($config['files']['storages'] as $name => $storage) {
+                $named['files.storages.' . $name . '.signed_scope'] = $storage['signed_scope'];
+            }
+            $this->loadFiles($config['files'], $container, $hasOrm, $config['default_scope']);
         }
+        $parameters->set(ScopeNamesPass::PARAMETER, array_filter($named, is_string(...)));
     }
 
     /**
@@ -1542,8 +1566,12 @@ final class CrudBundle extends AbstractBundle
      *     max_size: int|string,
      * } $config
      */
-    private function loadFiles(array $config, ContainerConfigurator $container, bool $hasOrm): void
-    {
+    private function loadFiles(
+        array $config,
+        ContainerConfigurator $container,
+        bool $hasOrm,
+        ?string $defaultScope = null,
+    ): void {
         if (!class_exists(MimeTypes::class)) {
             throw new LogicException(
                 'byfareska_crud.files reads what an uploaded file is from its bytes: composer require symfony/mime.',
@@ -1625,13 +1653,10 @@ final class CrudBundle extends AbstractBundle
 
         $services->set(FileUploader::class)->arg('$maxSize', self::bytes($config['max_size']));
         $services->set(FileReferenceSigner::class)->arg('$secret', '%kernel.secret%');
-        // The panel of signed addresses outside of a panel; SignedScopePass checks there is one of that name.
-        $services->set(ConfiguredSignedScopeResolver::class)->args([$signedScopes, $config['signed_scope']]);
+        // The panel of signed addresses outside of a panel, of the storage, else of all, else default_scope.
+        $services->set(ConfiguredSignedScopeResolver::class)
+            ->args([$signedScopes, $config['signed_scope'] ?? $defaultScope]);
         $services->alias(SignedScopeResolver::class, ConfiguredSignedScopeResolver::class);
-        $container->parameters()->set(
-            SignedScopePass::PARAMETER,
-            array_values(array_unique(array_filter([$config['signed_scope'], ...array_values($signedScopes)]))),
-        );
         $services->set(StorageFileUrls::class)
             ->arg('$own', service_locator($urls))
             ->arg('$router', service('router'));

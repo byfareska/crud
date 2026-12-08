@@ -15,7 +15,7 @@ use Byfareska\Crud\Files\Form\FileTypeGuesser;
 use Byfareska\Crud\Files\ConfiguredSignedScopeResolver;
 use Byfareska\Crud\Files\FileStorage;
 use Byfareska\Crud\Files\SignedScopeResolver;
-use Byfareska\Crud\DependencyInjection\SignedScopePass;
+use Byfareska\Crud\DependencyInjection\ScopeNamesPass;
 use Byfareska\Crud\Resource\CrudRegistry;
 use Byfareska\Crud\Tests\Unit\Fixtures\Gadget;
 use Byfareska\Crud\Files\FileStorages;
@@ -306,7 +306,7 @@ final class FilesConfigurationTest extends TestCase
             (string) $builder->getAlias(SignedScopeResolver::class),
         );
         self::assertSame([[], null], $builder->getDefinition(ConfiguredSignedScopeResolver::class)->getArguments());
-        self::assertSame([], $builder->getParameter(SignedScopePass::PARAMETER));
+        self::assertSame([], $builder->getParameter(ScopeNamesPass::PARAMETER));
     }
 
     public function testThePanelOfSignedAddressesAndThatOfAStorage(): void
@@ -326,7 +326,42 @@ final class FilesConfigurationTest extends TestCase
             [['staff' => 'admin'], 'panel'],
             $builder->getDefinition(ConfiguredSignedScopeResolver::class)->getArguments(),
         );
-        new SignedScopePass()->process($builder);
+        new ScopeNamesPass()->process($builder);
+    }
+
+    public function testTheDefaultScopeIsThatOfSignedAddressesUnlessTheyNameOne(): void
+    {
+        $builder = $this->load([
+            'scopes' => ['panel' => [], 'admin' => []],
+            'default_scope' => 'panel',
+            'files' => ['storages' => ['private' => ['service' => 'app.storage', 'url' => 'signed']]],
+        ]);
+
+        self::assertSame(
+            [[], 'panel'],
+            $builder->getDefinition(ConfiguredSignedScopeResolver::class)->getArguments(),
+        );
+        self::assertSame(['default_scope' => 'panel'], $builder->getParameter(ScopeNamesPass::PARAMETER));
+
+        $own = $this->load([
+            'scopes' => ['panel' => [], 'admin' => []],
+            'default_scope' => 'panel',
+            'files' => [
+                'signed_scope' => 'admin',
+                'storages' => ['private' => ['service' => 'app.storage', 'url' => 'signed']],
+            ],
+        ]);
+        self::assertSame([[], 'admin'], $own->getDefinition(ConfiguredSignedScopeResolver::class)->getArguments());
+    }
+
+    public function testADefaultScopeThereIsNotIsRefused(): void
+    {
+        $builder = $this->load(['scopes' => ['panel' => []], 'default_scope' => 'admni']);
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('byfareska_crud.default_scope: "admni" is no panel');
+
+        new ScopeNamesPass()->process($builder);
     }
 
     public function testThePanelOfAResourceWillDo(): void
@@ -337,7 +372,7 @@ final class FilesConfigurationTest extends TestCase
         ]]);
         $builder->getDefinition(CrudRegistry::class)->setArgument('$resources', [Gadget::class]);
 
-        new SignedScopePass()->process($builder);
+        new ScopeNamesPass()->process($builder);
         $this->addToAssertionCount(1);
     }
 
@@ -353,9 +388,9 @@ final class FilesConfigurationTest extends TestCase
         ]);
 
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('the signed_scope "admni" is no panel');
+        $this->expectExceptionMessage('byfareska_crud.files.storages.private.signed_scope: "admni" is no panel');
 
-        new SignedScopePass()->process($builder);
+        new ScopeNamesPass()->process($builder);
     }
 
     /**

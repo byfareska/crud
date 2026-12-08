@@ -34,6 +34,8 @@ byfareska_crud:
         admin: { icon: shield-lock, role: ROLE_ADMIN, dashboard: true }
         # docs: { theme: tailwind, entries: [docs] }               # a theme and entries of its own
         # shop: { paths: { new: nowy, edit: edycja, page: strona } } # address words in its language
+    default_scope: ~         # the panel of what is made outside of a panel - a worker, a command, an e-mail
+                             # (see panels.md#outside-of-a-panel); ~ = the first of "scopes"
 
     value_themes: []         # templates with value blocks for every resource
     form_themes: []          # form themes after the panel theme's own (their blocks win)
@@ -147,6 +149,12 @@ A name of your own (lower case letters, digits, `_`, `-`) is for a panel of your
 
 A route import that names a panel with no configuration and no resources fails: a typo in the name would otherwise
 create a panel without a role.
+
+`default_scope` names the panel of what is made where no page of a panel is asked for - a worker, a command, an
+e-mail, a page of the site: the link to a record of resources in several panels (`RecordUrls`), the signed URLs of
+files (`files.signed_scope` over it) and the panel drawn there, its theme and its brand. A name that is no panel of
+`scopes` nor of a resource is refused when the container is built. See
+[panels.md](panels.md#outside-of-a-panel).
 
 ## Route import
 

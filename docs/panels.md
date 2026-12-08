@@ -80,6 +80,37 @@ from (`X-Live-Url`), which only adds the parameters of the page's own path (`/ca
 A `ScopeExtension` changes a panel for the request, for example `$scope->with(brand: $shop->name)`, a theme per
 tenant or a role behind a feature flag. It can't change the panel's name or whether it has a dashboard.
 
+### Outside of a panel
+
+A notification, an e-mail, a message handled by a worker, a command: no page of a panel is asked for. A link to a
+record there is made by `RecordUrls`, or `crud_record_url()` in a template:
+
+```php
+$this->recordUrls->url('order', $order->id);              // https://shop.example.com/admin/orders/7
+$this->recordUrls->url('order', $order->id, 'edit');      // "show", "edit", "list", "new", a page of #[AsCrudPage]
+$this->recordUrls->url(['order', 'my_order'], $order->id); // a record in two panels: see below
+```
+
+```twig
+<a href="{{ crud_record_url('order', order.id) }}">{{ order.number }}</a>
+```
+
+A resource is in one panel, and the routes of its pages (`crud_order_show`) are under that panel's prefix and on its
+host: the link to one resource needs no choice. When the same records are resources of several panels - the orders
+in `admin` for the staff, in the customers' `portal` as `my_order` - name them all: on a page of one of those panels
+its own is taken, elsewhere the one of `byfareska_crud.default_scope`, else the first. To choose by anything else -
+the panel of the one the e-mail goes to, by their roles - alias `RecordScopeResolver` (`scopeOf(list<AsCrud>):
+?string`) to a class of yours.
+
+The URLs are absolute (`absolute: false` for a path). Outside of a request their scheme and host come from the
+router's context: set `framework.router.default_uri` (`https://shop.example.com/`), or they point to
+`http://localhost/` - unless the route import of the panel has a `host` of its own. The parameters of the prefix
+(`/{shop}/portal`) are those `PageParameters` holds - a job runs within those it carried, `PageParameters::within()`
+- or given in `parameters`.
+
+`default_scope` is also the panel `Scopes::current()` gives there - the theme and the brand of a template of the
+bundle drawn into an e-mail - and the one of the signed URLs of files ([files.md](files.md#outside-of-a-panel)).
+
 ## The menu
 
 The menu is made of:
