@@ -13,7 +13,7 @@
     closedby: 'any',
     'aria-labelledby': id ~ '-title',
     'data-controller': 'overlay',
-}) }}>
+}|filter(value => value is not null)) }}>
     <div class="flex items-start gap-3 border-b border-gray-200 p-4 dark:border-white/10">
         <div class="min-w-0 flex-1">
             <h2 class="truncate text-lg font-semibold" id="{{ id }}-title">{{ title }}</h2>
