@@ -24,7 +24,6 @@ use Byfareska\Crud\Value\TypedValue;
 use BackedEnum;
 use DateTimeInterface;
 use Doctrine\DBAL\Types\ConversionException;
-use Doctrine\DBAL\Types\Type;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
@@ -40,6 +39,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
@@ -96,6 +96,9 @@ final readonly class DoctrineDriver implements CrudDriver, ListsIds, PrefillsFor
 
     /** Columns of a day, no time: printed as such (TypedValue "day"). */
     private const array DAY_TYPES = ['date', 'date_immutable'];
+
+    /** Columns of a list: with an enumType, a list of its enum. */
+    private const array LIST_TYPES = ['simple_array', 'json'];
 
     /**
      * @param iterable<DoctrineListExtension> $extensions
@@ -285,18 +288,19 @@ final readonly class DoctrineDriver implements CrudDriver, ListsIds, PrefillsFor
 
         $query = $this->listQuery($crud, $source, $metadata, $form)->query->getQuery();
         $query->setHint(Query::HINT_CUSTOM_OUTPUT_WALKER, LimitSubqueryOutputWalker::class);
-        $type = Type::getType($metadata->getTypeOfField($identifier[0]) ?? 'integer');
-        $platform = $this->manager($source)->getConnection()->getDatabasePlatform();
+        // The type of the id, by the types of the connection (Type::getType() is deprecated since doctrine/dbal 4.6).
+        $type = $metadata->getTypeOfField($identifier[0]) ?? 'integer';
+        $connection = $this->manager($source)->getConnection();
 
         // The ids alone, as scalars (no entity is made): toIterable() is not allowed with the fetch joins of a list.
         $rows = $query->getScalarResult();
 
-        return (function () use ($rows, $type, $platform): \Generator {
+        return (function () use ($rows, $type, $connection): \Generator {
             foreach ($rows as $row) {
                 if (!is_array($row) || $row === []) {
                     continue;
                 }
-                $id = $this->values->normalize($type->convertToPHPValue(current($row), $platform));
+                $id = $this->values->normalize($connection->convertToPHPValue(current($row), $type));
                 if (is_scalar($id)) {
                     yield (string) $id;
                 }
@@ -451,7 +455,15 @@ final readonly class DoctrineDriver implements CrudDriver, ListsIds, PrefillsFor
         );
         foreach ($fields as $field) {
             // No type: guessed from the mapping (a relation is a choice of the other entity).
+            $type = null;
             $options = ['label' => $crud->key(sprintf('field.%s.name', $field))];
+            $enumList = $this->enumList($metadata, $field);
+            if ($enumList !== null) {
+                // A list of enums (simple_array, json with an enumType) is a choice of its cases: Doctrine guesses a
+                // collection of text fields, which can hold no enum - nor can the live form.
+                $type = EnumType::class;
+                $options += ['class' => $enumList, 'multiple' => true, 'required' => !$metadata->isNullable($field)];
+            }
             if ($metadata->hasAssociation($field)) {
                 // A choice of every related entity, or a field to search in with symfony/ux-autocomplete.
                 $target = $metadata->getAssociationTargetClass($field);
@@ -467,7 +479,7 @@ final readonly class DoctrineDriver implements CrudDriver, ListsIds, PrefillsFor
             ) {
                 $options['empty_data'] = '';
             }
-            $builder->add($field, null, $options);
+            $builder->add($field, $type, $options);
         }
         $this->prefillEntity($crud, $metadata, $builder, $entity, $with);
         $this->carryVersion($source, $metadata, $builder, $entity, $id);
@@ -1101,6 +1113,20 @@ final readonly class DoctrineDriver implements CrudDriver, ListsIds, PrefillsFor
     }
 
     /**
+     * The enum of a field holding a list of them (an enumType on a column of a list), or null.
+     *
+     * @param ClassMetadata<object> $metadata
+     *
+     * @return class-string<BackedEnum>|null
+     */
+    private function enumList(ClassMetadata $metadata, string $field): ?string
+    {
+        $enum = $metadata->hasField($field) ? $metadata->getFieldMapping($field)->enumType : null;
+
+        return $enum !== null && in_array($metadata->getTypeOfField($field), self::LIST_TYPES, true) ? $enum : null;
+    }
+
+    /**
      * @param ClassMetadata<object> $metadata
      */
     private function idOf(ClassMetadata $metadata, object $entity): ?string
@@ -1218,9 +1244,9 @@ final readonly class DoctrineDriver implements CrudDriver, ListsIds, PrefillsFor
     private function versionOf(DoctrineSource $source, ClassMetadata $metadata, object $entity): string
     {
         $field = $metadata->versionField ?? throw new LogicException(sprintf('"%s" has no version.', $source->entity));
-        $value = Type::getType($metadata->getTypeOfField($field) ?? 'integer')->convertToDatabaseValue(
+        $value = $this->manager($source)->getConnection()->convertToDatabaseValue(
             $metadata->getFieldValue($entity, $field),
-            $this->manager($source)->getConnection()->getDatabasePlatform(),
+            $metadata->getTypeOfField($field) ?? 'integer',
         );
 
         return is_scalar($value) ? (string) $value : '';

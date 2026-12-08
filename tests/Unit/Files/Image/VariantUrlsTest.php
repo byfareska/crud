@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Byfareska\Crud\Tests\Unit\Files\Image;
 
+use Byfareska\Crud\Files\ConfiguredSignedScopeResolver;
 use Byfareska\Crud\Files\FileReference;
 use Byfareska\Crud\Files\StorageFileUrls;
 use PHPUnit\Framework\TestCase;
@@ -54,6 +55,25 @@ final class VariantUrlsTest extends TestCase
         }
 
         self::assertSame('/lazy/ab/a.png', $this->kit->urls->url(FileReference::parse('lazy://ab/a.png'), 'thumbnail'));
+    }
+
+    public function testOutsideOfAPanelTheChosenPanelMakesIt(): void
+    {
+        $urls = new StorageFileUrls(
+            $this->kit->storages,
+            new ServiceLocator([]),
+            new UrlGenerator($this->kit->routes, RequestContext::fromUri('https://shop.example.com/')),
+            $this->kit->signer,
+            new RequestStack(),
+            new ConfiguredSignedScopeResolver(default: 'admin'),
+            $this->kit->variants,
+        );
+
+        $url = (string) $urls->url(FileReference::parse('lazy://ab/a.png'), 'thumbnail');
+        self::assertStringStartsWith('https://shop.example.com/admin/_files/variant?', $url);
+        self::assertTrue($this->kit->signer->check($url));
+        $download = (string) $urls->url(FileReference::parse('private://ab/a.png'), 'preview');
+        self::assertStringStartsWith('https://shop.example.com/admin/_files/download?', $download);
     }
 
     public function testASizeOfASignedStorageIsItsDownload(): void

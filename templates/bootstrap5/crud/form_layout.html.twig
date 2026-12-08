@@ -29,12 +29,12 @@
         <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
             {%- if upload_url -%}
                 <input type="file" class="d-none" accept="{{ accept }}"{% if multiple %} multiple{% endif %} data-file-field-target="picker" data-action="change->file-field#picked">
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-action="file-field#choose">{{ crud_icon('upload') }} {{ (multiple ? 'file.field.upload_many' : 'file.field.upload')|trans }}</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-action="file-field#choose">{{ crud_icon('upload') }} {{ (multiple ? 'file.field.upload_many' : 'file.field.upload')|trans({}, 'byfareska_crud') }}</button>
             {%- endif -%}
             {%- if library_token -%}
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-action="file-field#browse">{{ crud_icon('collection') }} {{ 'file.field.browse'|trans }}</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-action="file-field#browse">{{ crud_icon('collection') }} {{ 'file.field.browse'|trans({}, 'byfareska_crud') }}</button>
             {%- endif -%}
-            {%- if upload_url -%}<span class="small text-body-secondary">{{ 'file.field.drop'|trans }}</span>{%- endif -%}
+            {%- if upload_url -%}<span class="small text-body-secondary">{{ 'file.field.drop'|trans({}, 'byfareska_crud') }}</span>{%- endif -%}
         </div>
         {%- endif -%}
     </div>
@@ -53,10 +53,10 @@
             <progress data-role="progress" class="w-100" value="0" max="100" hidden></progress>
             <span data-role="error" class="small text-danger" hidden></span>
             {%- for name in meta -%}
-                <input type="text" class="form-control form-control-sm" data-meta="{{ name }}" value="{{ file.meta[name]|default('') }}" placeholder="{{ ('file.field.meta.' ~ name)|trans }}" aria-label="{{ ('file.field.meta.' ~ name)|trans }}" data-action="input->file-field#sync"{% if disabled %} disabled{% endif %}>
+                <input type="text" class="form-control form-control-sm" data-meta="{{ name }}" value="{{ file.meta[name]|default('') }}" placeholder="{{ ('file.field.meta.' ~ name)|trans({}, 'byfareska_crud') }}" aria-label="{{ ('file.field.meta.' ~ name)|trans({}, 'byfareska_crud') }}" data-action="input->file-field#sync"{% if disabled %} disabled{% endif %}>
             {%- endfor -%}
             {%- if not disabled -%}
-                <button type="button" class="btn btn-sm {{ gallery ? 'btn-dark position-absolute top-0 end-0 m-1 py-0 px-1' : 'btn-link text-body-secondary' }}" data-action="file-field#remove" aria-label="{{ 'file.field.remove'|trans }}" title="{{ 'file.field.remove'|trans }}">{{ crud_icon('x-lg') }}</button>
+                <button type="button" class="btn btn-sm {{ gallery ? 'btn-dark position-absolute top-0 end-0 m-1 py-0 px-1' : 'btn-link text-body-secondary' }}" data-action="file-field#remove" aria-label="{{ 'file.field.remove'|trans({}, 'byfareska_crud') }}" title="{{ 'file.field.remove'|trans({}, 'byfareska_crud') }}">{{ crud_icon('x-lg') }}</button>
             {%- endif -%}
         </div>
     </li>

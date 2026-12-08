@@ -17,6 +17,7 @@ use Byfareska\Crud\Tests\Unit\Fixtures\NotesWidget;
 use Byfareska\Crud\Tests\Unit\Fixtures\OtherSalesWidget;
 use Byfareska\Crud\Tests\Unit\Fixtures\SalesWidget;
 use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
@@ -102,6 +103,74 @@ final class CollectWidgetsPassTest extends TestCase
         $this->expectExceptionMessage('"test.sales"');
 
         new CollectWidgetsPass()->process($container);
+    }
+
+    public function testTheConfigurationOfTheWidgetsIsChecked(): void
+    {
+        $container = $this->configured([
+            'test.sales' => ['tone' => 'green', 'settings' => ['period' => ['default' => 30]]],
+        ]);
+
+        new CollectWidgetsPass()->process($container);
+
+        /** @var array<class-string, string> $components */
+        $components = $container->getDefinition(AttributeDashboardWidgets::class)->getArgument('$components');
+        /** @var array<string, array{tone: string}> $overrides */
+        $overrides = $container->getDefinition(AttributeDashboardWidgets::class)->getArgument('$overrides');
+        $widgets = [...new AttributeDashboardWidgets($components, $overrides)->widgets()];
+        self::assertSame(['green', '30'], [$widgets[0]->tone, $widgets[0]->setting('period')?->default]);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, array<string, mixed>>, string}>
+     */
+    public static function wrongConfigurations(): iterable
+    {
+        yield 'a key no widget has' => [
+            ['test.sale' => ['tone' => 'green']],
+            'byfareska_crud.dashboard.widgets: no #[AsDashboardWidget] has the key "test.sale" (those there are: '
+            . 'test.sales). A widget of a DashboardWidgetSource is changed by a DashboardWidgetExtension.',
+        ];
+        yield 'a setting the widget has not' => [
+            ['test.sales' => ['settings' => ['zone' => ['searchable' => true]]]],
+            'byfareska_crud.dashboard.widgets.test.sales.settings: The widget "test.sales" has no setting "zone"; it '
+            . 'has: period, city.',
+        ];
+        yield 'a default the setting does not take' => [
+            ['test.sales' => ['settings' => ['period' => ['default' => 90]]]],
+            'byfareska_crud.dashboard.widgets.test.sales.settings.period.default: "90" is not a value the setting '
+            . '(Choice) takes.',
+        ];
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $overrides
+     */
+    #[DataProvider('wrongConfigurations')]
+    public function testAWrongConfigurationOfTheWidgetsIsAnError(array $overrides, string $message): void
+    {
+        $container = $this->configured($overrides);
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage($message);
+
+        new CollectWidgetsPass()->process($container);
+    }
+
+    /**
+     * The widget "test.sales" and the configuration byfareska_crud.dashboard.widgets.
+     *
+     * @param array<string, array<string, mixed>> $overrides
+     */
+    private function configured(array $overrides): ContainerBuilder
+    {
+        $container = $this->container();
+        $container->getDefinition(AttributeDashboardWidgets::class)->setArgument('$overrides', $overrides);
+        $container->register(SalesWidget::class, SalesWidget::class)
+            ->addTag(AsDashboardWidget::TAG)
+            ->addTag('twig.component', ['key' => 'Test:Sales']);
+
+        return $container;
     }
 
     private function container(): ContainerBuilder

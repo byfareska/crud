@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Byfareska\Crud\Component\Widget;
 
 use Byfareska\Crud\Attribute\AsDashboardWidget;
+use Byfareska\Crud\Dashboard\DashboardWidgetDefinition;
 use Byfareska\Crud\Dashboard\DashboardWidgetProps;
 use Byfareska\Crud\Dashboard\Dashboards;
 use Byfareska\Crud\Dashboard\WidgetSetting;
@@ -40,6 +41,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 #[AsLiveComponent('Panel:NoteWidget', template: 'components/Panel/NoteWidget.html.twig')]
 final class NoteWidget implements ScopedComponent
 {
+    use DashboardWidgetDefinition;
     use DashboardWidgetProps;
     use DefaultActionTrait;
 

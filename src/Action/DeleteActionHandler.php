@@ -9,6 +9,7 @@ use Byfareska\Crud\Resource\CrudOperation;
 use Byfareska\Crud\Resource\RecordGuards;
 use Byfareska\Crud\Resource\RecordScreen;
 use Byfareska\Crud\Resource\RecordView;
+use Byfareska\Crud\Translation\CrudText;
 use InvalidArgumentException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -72,7 +73,9 @@ final readonly class DeleteActionHandler implements RecordActionHandler
         );
 
         return $refusal instanceof CrudFailure
-            ? $button->refused($this->translator->trans((string) $refusal->translationKey, $refusal->parameters))
+            ? $button->refused(
+                CrudText::translate($this->translator, (string) $refusal->translationKey, $refusal->parameters),
+            )
             : $button;
     }
 
@@ -86,9 +89,9 @@ final readonly class DeleteActionHandler implements RecordActionHandler
         return [
             'type' => 'button',
             'data-controller' => 'confirm',
-            'data-confirm-message-value' => $this->translator->trans($action->message),
-            'data-confirm-hint-value' => $this->translator->trans($action->hint),
-            'data-confirm-accept-value' => $this->translator->trans('crud.action.delete'),
+            'data-confirm-message-value' => CrudText::translate($this->translator, $action->message),
+            'data-confirm-hint-value' => CrudText::translate($this->translator, $action->hint),
+            'data-confirm-accept-value' => $this->translator->trans('crud.action.delete', [], CrudText::DOMAIN),
             ...$action->input?->attributes($this->translator) ?? [],
         ];
     }

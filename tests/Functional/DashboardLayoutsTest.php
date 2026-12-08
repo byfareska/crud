@@ -7,6 +7,7 @@ namespace Byfareska\Crud\Tests\Functional;
 use Byfareska\Crud\Dashboard\DashboardLayouts;
 use Byfareska\Crud\Dashboard\Storage\DoctrineDashboardLayouts;
 use Byfareska\Crud\Dashboard\WidgetPlacement;
+use Doctrine\Deprecations\Deprecation;
 
 /**
  * The layouts of the dashboards in the table of the database (the storage "doctrine"): the one for everybody is the
@@ -14,6 +15,9 @@ use Byfareska\Crud\Dashboard\WidgetPlacement;
  */
 final class DashboardLayoutsTest extends PanelTestCase
 {
+    /** The deprecation of Type::getType() (doctrine/dbal 4.6). */
+    private const string TYPE_GET_TYPE = 'https://github.com/doctrine/dbal/pull/7342';
+
     public function testAUserCalledAsEverybodyHasALayoutOfTheirOwn(): void
     {
         $this->boot();
@@ -31,6 +35,23 @@ final class DashboardLayoutsTest extends PanelTestCase
 
         self::assertSame(['a1'], $this->ids($layouts->find(null, 'panel')), 'Saved and deleted as "*" by its owner.');
         self::assertSame(['c3'], $this->ids($layouts->find('**', 'panel')));
+    }
+
+    /**
+     * The placements are read by the types of the connection: Type::getType() is deprecated since doctrine/dbal 4.6.
+     */
+    public function testTheLayoutIsReadByTheTypesOfTheConnection(): void
+    {
+        $this->boot();
+        $this->seed();
+        $layouts = $this->container()->get(DashboardLayouts::class);
+        self::assertInstanceOf(DoctrineDashboardLayouts::class, $layouts);
+        $layouts->save('7', 'panel', [new WidgetPlacement('a1', 'panel.clock', 0, 0, 3, 2)]);
+        Deprecation::enableTrackingDeprecations();
+        $deprecated = Deprecation::getTriggeredDeprecations()[self::TYPE_GET_TYPE] ?? 0;
+
+        self::assertSame(['a1'], $this->ids($layouts->find('7', 'panel')));
+        self::assertSame($deprecated, Deprecation::getTriggeredDeprecations()[self::TYPE_GET_TYPE] ?? 0);
     }
 
     /**

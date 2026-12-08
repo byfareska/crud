@@ -24,7 +24,10 @@ return RectorConfig::configure()
         StringClassNameToClassConstantRector::class => [__DIR__ . '/src/Driver/Doctrine/DoctrineDriver.php'],
         // UserInterface::eraseCredentials() is gone in Symfony 8, but security-core 7.4 (the lowest dependencies) still
         // asks for it.
-        RemoveEmptyClassMethodRector::class => [__DIR__ . '/tests/Unit/Security/DefaultUserIdMapperTest.php'],
+        RemoveEmptyClassMethodRector::class => [
+            __DIR__ . '/tests/Unit/Security/DefaultUserIdMapperTest.php',
+            __DIR__ . '/tests/Unit/Security/SecurityPanelAccountTest.php',
+        ],
     ])
     ->withPreparedSets(
         deadCode: true,

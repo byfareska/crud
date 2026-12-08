@@ -6,6 +6,7 @@ namespace Byfareska\Crud\Tests\Functional\App\Entity;
 
 use Byfareska\Crud\Attribute\AsCrud;
 use Byfareska\Crud\Driver\Doctrine\DoctrineSource;
+use Byfareska\Crud\Layout\Tab;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
@@ -17,6 +18,8 @@ use Doctrine\ORM\Mapping as ORM;
     columns: ['number', 'customer'],
     details: ['number', 'customer'],
     title: ['number'],
+    // Its form in tabs: what the keys of the tabs work on.
+    formLayout: [new Tab('contract', children: ['number']), new Tab('party', children: ['customer'])],
     filtersInView: ['customer'],
 )]
 class Contract

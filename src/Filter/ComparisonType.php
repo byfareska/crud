@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Byfareska\Crud\Filter;
 
+use Byfareska\Crud\Translation\CrudText;
 use InvalidArgumentException;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
@@ -48,7 +49,8 @@ final class ComparisonType extends AbstractType
             'label' => false,
             'choices' => $comparisons,
             'choice_value' => static fn (?ComparisonKind $comparison): ?string => $comparison?->key(),
-            'choice_label' => static fn (ComparisonKind $comparison): string => $comparison->label(),
+            // The bundle's comparisons are named in its domain, those of the application in "messages".
+            'choice_label' => static fn (ComparisonKind $comparison): CrudText => new CrudText($comparison->label()),
             'placeholder' => false,
             'required' => false,
             'empty_data' => $comparisons[0]->key(),

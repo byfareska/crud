@@ -1,0 +1,7 @@
+{# The list page of the themes "tuned_<parent>": its parent's, with attributes for the list and its head and one more button. #}
+{% extends '@CrudTheme.' ~ crud_theme()|replace({'tuned_': ''}) ~ '/crud/list.html.twig' %}
+
+{% set list_attributes = {'data-row-keys': 'on', 'card:data-zone': 'rows'} %}
+{% set head_attributes = {'data-focus-zone': 'list-head', breadcrumbs: false} %}
+
+{% block list_actions %}<a class="tuned-export" href="#">Export</a>{{ parent() }}{% endblock %}

@@ -1,5 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { getComponent } from '@symfony/ux-live-component';
+import { fieldOf, listen, reachable } from '../lib/keyboard.js';
+
 const FOCUSABLE = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [tabindex]:not([tabindex="-1"])';
 
 const visible = (element) => element.checkVisibility?.({ visibilityProperty: true }) ?? true;
@@ -9,7 +11,11 @@ const visible = (element) => element.checkVisibility?.({ visibilityProperty: tru
  *
  * - on the tab bar ← / → go to the tab before / after (round), Home / End to the first / last;
  * - in a form, Tab on the last field of a tab goes on to the first one of the next tab, Shift + Tab on the first
- *   back to the last one of the previous tab, so the whole form is filled in one go.
+ *   back to the last one of the previous tab, so the whole form is filled in one go;
+ * - with data-tabs-digits-value="true" (byfareska_crud.keyboard "tab_digits"), 1 … 9 from anywhere on the page open
+ *   that tab of the bar - numbered as the page shows them, so a hidden one keeps its number - and put the focus on its
+ *   first field in a form, else on the tab. Like every key without a modifier, not while something is typed, nor while
+ *   a dialog, a drawer or a menu is open over the bar.
  *
  * The tab in view is kept where the next page looks for it: in the address (?tab=<name>), in the links to another
  * page of the same record (data-tabs-link) and, in a live component, in its "tab" property, so that a re-render
@@ -28,23 +34,32 @@ export default class extends Controller {
     static values = {
         url: { type: Boolean, default: true },
         prop: { type: String, default: 'tab' },
+        digits: { type: Boolean, default: false },
     };
 
     async connect() {
+        const connection = (this.connection = {});
         this.sync = this.sync.bind(this);
         this.press = this.press.bind(this);
         window.addEventListener('keydown', this.press);
+        listen();
 
         const root = this.element.closest('[data-controller~="live"]');
 
         if (root) {
-            this.component = await getComponent(root);
+            const component = await getComponent(root);
+            // Gone while it was looked for: the next connect() listens to it, so its listener is not added twice.
+            if (this.connection !== connection) {
+                return;
+            }
+            this.component = component;
             // A refused save may show another tab than the one asked for: the first one with an error.
             this.component.on('render:finished', this.sync);
         }
     }
 
     disconnect() {
+        this.connection = null;
         window.removeEventListener('keydown', this.press);
         this.component?.off('render:finished', this.sync);
     }
@@ -76,13 +91,32 @@ export default class extends Controller {
         }
     }
 
-    // Tab, from anywhere on the page.
+    // Tab, and 1 … 9, from anywhere on the page.
     press(event) {
-        if (event.key !== 'Tab' || event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || !visible(this.element)) {
+        if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || !visible(this.element)) {
             return;
         }
 
-        this.flow(event);
+        if (event.key === 'Tab') {
+            this.flow(event);
+        } else if (this.digitsValue && /^[1-9]$/.test(event.key)) {
+            this.digit(event);
+        }
+    }
+
+    // 1 … 9: that tab (Shift is not asked about: some keyboards type the digits with it).
+    digit(event) {
+        const tab = this.tabTargets[Number(event.key) - 1];
+
+        if (event.repeat || !tab || tab.hidden || !visible(tab) || fieldOf(event) || !reachable(this.element, event)) {
+            return;
+        }
+
+        event.preventDefault();
+        this.show(tab);
+        const pane = this.paneOf(tab);
+        const field = pane && this.inForm() ? this.focusables(pane)[0] : undefined;
+        (field ?? tab).focus();
     }
 
     // Tab past the end of a tab of a form goes on in the next one.

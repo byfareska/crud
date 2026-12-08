@@ -26,11 +26,13 @@ use Byfareska\Crud\Driver\Doctrine\MappingFilterGuesser;
 use Byfareska\Crud\Driver\Doctrine\WordsSearch;
 use Byfareska\Crud\Resource\CrudRegistry;
 use Byfareska\Crud\Resource\DefaultPageSizes;
+use Byfareska\Crud\Tests\Unit\Fixtures\Entity\Memo;
 use Byfareska\Crud\Tests\Unit\Fixtures\Entity\Person;
 use Byfareska\Crud\Tests\Unit\Fixtures\Entity\Team;
 use Byfareska\Crud\Value\CrudValues;
 use Byfareska\Crud\Value\PlainValueNormalizer;
 use Doctrine\DBAL\DriverManager;
+use Doctrine\Deprecations\Deprecation;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\ORMSetup;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -47,10 +49,14 @@ use Symfony\Component\Security\Csrf\CsrfTokenManager;
 use Symfony\Component\Validator\Validation;
 
 /**
- * What an item of a list has besides the fields of its entity: what the query selects, what a service adds.
+ * What an item of a list has besides the fields of its entity: what the query selects, what a service adds; the ids
+ * of every item.
  */
 final class DoctrineDriverItemsTest extends TestCase
 {
+    /** The deprecation of Type::getType() (doctrine/dbal 4.6). */
+    private const string TYPE_GET_TYPE = 'https://github.com/doctrine/dbal/pull/7342';
+
     public function testAColumnTheQuerySelectsAndOneAServiceAddsAPageAtOnce(): void
     {
         $config = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../Fixtures/Entity'], true);
@@ -117,6 +123,40 @@ final class DoctrineDriverItemsTest extends TestCase
         $ids = $driver->ids($crud, $form);
         self::assertNotNull($ids);
         self::assertEquals(array_column($page->items, 'id'), iterator_to_array($ids, false));
+    }
+
+    /**
+     * The ids of a bulk action and the version of a form are converted by the types of the connection:
+     * Type::getType() is deprecated since doctrine/dbal 4.6.
+     */
+    public function testTheIdsAndTheVersionAreConvertedByTheTypesOfTheConnection(): void
+    {
+        $config = ORMSetup::createAttributeMetadataConfig([__DIR__ . '/../Fixtures/Entity'], true);
+        $config->enableNativeLazyObjects(true);
+        $entities = new EntityManager(
+            DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true], $config),
+            $config,
+        );
+        new SchemaTool($entities)->createSchema($entities->getMetadataFactory()->getAllMetadata());
+        $memo = new Memo('Call Anna');
+        $entities->persist($memo);
+        $entities->flush();
+        $doctrine = self::createStub(ManagerRegistry::class);
+        $doctrine->method('getManagerForClass')->willReturn($entities);
+        $driver = $this->driver($doctrine, [], []);
+        $crud = new AsCrud('memo', '/memos', 'sticky', source: new DoctrineSource(Memo::class), columns: ['text']);
+        Deprecation::enableTrackingDeprecations();
+        $deprecated = Deprecation::getTriggeredDeprecations()[self::TYPE_GET_TYPE] ?? 0;
+
+        $form = $driver->listForm($crud);
+        $form->submit(['page' => '1', 'perPage' => '10']);
+        $ids = $driver->ids($crud, $form);
+        self::assertNotNull($ids);
+        self::assertSame([(string) $memo->id], iterator_to_array($ids, false));
+        $edit = $driver->form($crud, (string) $memo->id);
+        self::assertSame('1', $edit->get(DoctrineDriver::VERSION_FIELD)->getData());
+
+        self::assertSame($deprecated, Deprecation::getTriggeredDeprecations()[self::TYPE_GET_TYPE] ?? 0);
     }
 
     public function testARecordReadInATransactionOfALockingSourceIsFound(): void

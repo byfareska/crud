@@ -1,5 +1,11 @@
-{# A drawer (<dialog class="modal"> at the edge). Open it with <button commandfor="id" command="show-modal">; blocks: content, footer. #}
-{% props id, title, subtitle = null, placement = 'end' %}
+{#
+    A drawer (<dialog class="modal"> at the edge). Open it with <button commandfor="id" command="show-modal">; blocks:
+    content, footer. "width" is its width, any of CSS ("40rem"), never wider than the screen; else the theme's token
+    "drawer" sizes its box (w-full max-w-md). "resize" is the name its width is remembered under once its edge is dragged
+    (Ui:ResizeHandle, at the edge facing the page): from 20rem to the whole screen, "width" (28rem) at first.
+#}
+{% props id, title, subtitle = null, placement = 'end', width = null, resize = null %}
+{% set size = resize ? 'max(20rem, var(--crud-width-' ~ resize ~ ', ' ~ (width ?? '28rem') ~ '))' : width %}
 <dialog {{ attributes.defaults({
     class: 'modal ' ~ (placement == 'start' ? 'modal-start' : 'modal-end'),
     id: id,
@@ -7,19 +13,20 @@
     'aria-labelledby': id ~ '-title',
     'data-controller': 'overlay',
 }) }}>
-    <div class="modal-box flex h-dvh max-h-none w-full max-w-md flex-col rounded-none p-0">
+    <div class="modal-box flex h-dvh max-h-none {{ crud_class('drawer', 'flex-col rounded-none p-0' ~ (resize ? ' relative')) }}"{% if size %} style="max-width: {{ size }}"{% endif %}{% if resize %} id="{{ id }}-box"{% endif %}>
         <div class="flex items-start gap-3 border-b border-base-300 p-4">
             <div class="min-w-0 flex-1">
                 <h2 class="truncate text-lg font-semibold" id="{{ id }}-title">{{ title }}</h2>
                 {% if subtitle %}<div class="text-sm text-base-content/60">{{ subtitle }}</div>{% endif %}
             </div>
-            <button type="button" class="btn btn-ghost btn-sm btn-square" commandfor="{{ id }}" command="close" aria-label="{{ 'ui.action.close'|trans }}">{{ crud_icon('x-lg') }}</button>
+            <button type="button" class="{{ crud_class('button.close') }}" commandfor="{{ id }}" command="close" aria-label="{{ 'ui.action.close'|trans({}, 'byfareska_crud') }}">{{ crud_icon('x-lg') }}</button>
         </div>
         <div class="flex-1 overflow-y-auto p-4">{% block content %}{% endblock %}</div>
         {% set footer %}{% block footer %}{% endblock %}{% endset %}
         {% if footer|trim is not empty %}
             <div class="flex flex-wrap gap-2 border-t border-base-300 p-4">{{ footer }}</div>
         {% endif %}
+        {% if resize %}<twig:Ui:ResizeHandle :name="resize" :edge="placement == 'start' ? 'end' : 'start'" :controls="id ~ '-box'" />{% endif %}
     </div>
     <button type="button" class="modal-backdrop" commandfor="{{ id }}" command="request-close" tabindex="-1" aria-hidden="true"></button>
 </dialog>

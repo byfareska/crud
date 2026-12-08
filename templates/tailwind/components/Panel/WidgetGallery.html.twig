@@ -5,40 +5,40 @@
 {% set categories = this.categories %}
 <twig:Ui:Modal id="widget-gallery" size="xl">
     <div class="flex items-center justify-between border-b border-gray-200 px-5 py-3 dark:border-white/10">
-        <h2 class="text-lg font-semibold">{{ 'panel.dashboard.gallery.title'|trans }}</h2>
-        <button type="button" class="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/10" commandfor="widget-gallery" command="close" aria-label="{{ 'ui.action.close'|trans }}">{{ crud_icon('x-lg') }}</button>
+        <h2 class="text-lg font-semibold">{{ 'panel.dashboard.gallery.title'|trans({}, 'byfareska_crud') }}</h2>
+        <button type="button" class="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/10" commandfor="widget-gallery" command="close" aria-label="{{ 'ui.action.close'|trans({}, 'byfareska_crud') }}">{{ crud_icon('x-lg') }}</button>
     </div>
     <div class="max-h-[70vh] overflow-y-auto p-5">
         <input class="mb-4 block w-full rounded-lg bg-white px-3 py-2 text-sm outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 dark:bg-white/5 dark:outline-white/10" type="search" autocomplete="off"
-               placeholder="{{ 'panel.dashboard.gallery.search'|trans }}" aria-label="{{ 'panel.dashboard.gallery.search'|trans }}"
+               placeholder="{{ 'panel.dashboard.gallery.search'|trans({}, 'byfareska_crud') }}" aria-label="{{ 'panel.dashboard.gallery.search'|trans({}, 'byfareska_crud') }}"
                data-overlay-target="autofocus" data-dashboard-grid-target="search" data-action="input->dashboard-grid#filter">
         {% for category, widgets in categories %}
             <section class="mb-5" data-dashboard-grid-target="galleryCategory">
-                <h3 class="mb-2 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">{{ category|trans }}</h3>
+                <h3 class="mb-2 text-xs font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">{{ category|crud_trans }}</h3>
                 <div class="grid gap-3 md:grid-cols-2">
                     {% for view in widgets %}
                         {% set widget = view.widget %}
-                        {% set title = widget.title|trans %}
-                        {% set description = widget.description|trans %}
+                        {% set title = widget.title|crud_trans %}
+                        {% set description = widget.description|crud_trans %}
                         <div class="flex flex-col gap-2 rounded-xl border border-gray-200 p-4 dark:border-white/10" data-dashboard-grid-target="galleryItem" data-widget="{{ widget.key }}"
-                             data-search="{{ (title ~ ' ' ~ description ~ ' ' ~ category|trans)|lower }}">
+                             data-search="{{ (title ~ ' ' ~ description ~ ' ' ~ category|crud_trans)|lower }}">
                             <div class="flex items-center gap-2">
                                 {{ crud_icon(widget.icon, '', {style: 'color: ' ~ (widget.accent)}) }}
                                 <span class="flex-1 font-semibold">{{ title }}</span>
-                                {% if view.placed > 0 %}<span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs dark:bg-white/10">{{ 'panel.dashboard.gallery.placed'|trans({count: view.placed}) }}</span>{% endif %}
+                                {% if view.placed > 0 %}<span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs dark:bg-white/10">{{ 'panel.dashboard.gallery.placed'|trans({count: view.placed}, 'byfareska_crud') }}</span>{% endif %}
                             </div>
                             <p class="flex-1 text-sm text-gray-500 dark:text-gray-400">{{ description }}</p>
                             <div class="flex items-center gap-2">
-                                <div class="inline-flex overflow-hidden rounded-lg ring-1 ring-gray-300 dark:ring-white/10" role="radiogroup" aria-label="{{ 'panel.dashboard.gallery.size'|trans }}">
+                                <div class="inline-flex overflow-hidden rounded-lg ring-1 ring-gray-300 dark:ring-white/10" role="radiogroup" aria-label="{{ 'panel.dashboard.gallery.size'|trans({}, 'byfareska_crud') }}">
                                     {% for name, size in view.sizes %}
-                                        <label class="cursor-pointer px-2.5 py-1 text-xs font-medium has-checked:bg-indigo-600 has-checked:text-white" title="{{ 'panel.dashboard.gallery.size_tip'|trans({w: size.w, h: size.h}) }}">
+                                        <label class="cursor-pointer px-2.5 py-1 text-xs font-medium has-checked:bg-indigo-600 has-checked:text-white" title="{{ 'panel.dashboard.gallery.size_tip'|trans({w: size.w, h: size.h}, 'byfareska_crud') }}">
                                             <input class="sr-only" type="radio" name="size-{{ widget.key }}" value="{{ name }}" data-w="{{ size.w }}" data-h="{{ size.h }}" {{ name == view.size ? 'checked' }}>
-                                            {{ ('panel.dashboard.gallery.sizes.' ~ name)|trans }}
+                                            {{ ('panel.dashboard.gallery.sizes.' ~ name)|trans({}, 'byfareska_crud') }}
                                         </label>
                                     {% endfor %}
                                 </div>
                                 <button class="ms-auto inline-flex items-center gap-1 rounded-lg bg-green-600 px-2.5 py-1.5 text-sm font-semibold text-white hover:bg-green-500" type="button" data-action="dashboard-grid#add" data-widget="{{ widget.key }}">
-                                    {{ crud_icon('plus-lg') }} {{ 'panel.dashboard.gallery.add'|trans }}
+                                    {{ crud_icon('plus-lg') }} {{ 'panel.dashboard.gallery.add'|trans({}, 'byfareska_crud') }}
                                 </button>
                             </div>
                         </div>
@@ -46,7 +46,7 @@
                 </div>
             </section>
         {% else %}
-            <p class="text-sm text-gray-500 dark:text-gray-400">{{ 'panel.dashboard.gallery.empty'|trans }}</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400">{{ 'panel.dashboard.gallery.empty'|trans({}, 'byfareska_crud') }}</p>
         {% endfor %}
     </div>
 </twig:Ui:Modal>

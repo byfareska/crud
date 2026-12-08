@@ -6,6 +6,7 @@ namespace Byfareska\Crud\Action;
 
 use Byfareska\Crud\Resource\RecordScreen;
 use Byfareska\Crud\Resource\RecordView;
+use Byfareska\Crud\Translation\CrudText;
 use InvalidArgumentException;
 use LogicException;
 use Psr\Container\ContainerInterface;
@@ -68,9 +69,11 @@ final readonly class RunActionHandler implements RecordActionHandler, RunsRecord
             'type' => 'button',
             'data-controller' => 'confirm',
             'data-action' => 'confirm#ask live#action',
-            'data-confirm-message-value' => $this->translator->trans($action->message ?? $label),
-            'data-confirm-hint-value' => $action->hint !== null ? $this->translator->trans($action->hint) : null,
-            'data-confirm-accept-value' => $this->translator->trans($label),
+            'data-confirm-message-value' => CrudText::translate($this->translator, $action->message ?? $label),
+            'data-confirm-hint-value' => $action->hint !== null
+                ? CrudText::translate($this->translator, $action->hint)
+                : null,
+            'data-confirm-accept-value' => CrudText::translate($this->translator, $label),
             ...$action->input?->attributes($this->translator) ?? [],
         ], static fn (?string $value): bool => $value !== null);
     }

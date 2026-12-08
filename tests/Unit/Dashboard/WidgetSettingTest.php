@@ -6,6 +6,7 @@ namespace Byfareska\Crud\Tests\Unit\Dashboard;
 
 use Byfareska\Crud\Dashboard\WidgetSetting;
 use Byfareska\Crud\Dashboard\WidgetSettingType;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -53,5 +54,33 @@ final class WidgetSettingTest extends TestCase
         self::assertSame('2026-01-01', $since->accept('2026-02-30'), 'No such day.');
         self::assertSame('#ff8800', $accent->accept('#FF8800'));
         self::assertSame('#000000', $accent->accept('red'));
+    }
+
+    public function testASettingChangedKeepsWhatIsNotChanged(): void
+    {
+        $zone = new WidgetSetting(
+            'zone',
+            'app.zone',
+            default: 'UTC',
+            translateChoices: false,
+            placeholder: 'app.none',
+            choicesFrom: 'app.zones',
+            personal: true,
+        );
+
+        $searchable = $zone->with(searchable: true);
+
+        self::assertTrue($searchable->searchable);
+        self::assertSame(
+            ['zone', 'app.zone', 'UTC', false, 'app.none', 'app.zones', true],
+            [$searchable->name, $searchable->label, $searchable->default, $searchable->translateChoices,
+                $searchable->placeholder, $searchable->choicesFrom, $searchable->personal],
+        );
+        self::assertSame(['UTC' => 'UTC'], $searchable->withChoices(['UTC' => 'UTC'])->choices);
+        self::assertTrue($searchable->withChoices([])->searchable);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('A setting of a widget has no colour to change.');
+        $zone->with(colour: 'red');
     }
 }

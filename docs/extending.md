@@ -7,7 +7,7 @@ class of yours, or change part of one with `#[AsDecorator(...)]`.
 
 | Interface | Decides |
 | --- | --- |
-| `CrudReturn` | where a record's pages lead: "back", after save, after delete |
+| `CrudReturn` | where a record's pages lead: "back", after save, after delete - given the list the record was opened from (`?ListState $list`, see [resources.md](resources.md#back-to-the-list-as-it-was-left)) |
 | `CrudAccess` | whether a resource, an operation or a page is available to the user (one extra rule everywhere: a licence, a tenant) |
 | `RecordDeletion` | how a record is deleted (around it: an archive, a soft delete) |
 | `FailureMessage` | the text of a refusal |
@@ -24,7 +24,11 @@ class of yours, or change part of one with `#[AsDecorator(...)]`.
 | `ThemeSelector` | which theme a page uses |
 | `PaletteSearch`, `PaletteRanker` | see [command-palette.md](command-palette.md) |
 | `DashboardLayouts`, `DashboardPolicy`, `DashboardKey`, `DashboardContext` | see [dashboards.md](dashboards.md) |
-| `ChartTimezone`, `DayBucket` | see [dashboards.md](dashboards.md#charts) |
+| `ChartTimezone` | the zone the panel shows times in: `byfareska_crud.timezone`, else Twig's (see [dashboards.md](dashboards.md#time-zone)) |
+| `DayBucket` | see [dashboards.md](dashboards.md#charts) |
+| `SignedScopeResolver` | the panel whose URLs a signed file gets outside of a panel (see [files.md](files.md#outside-of-a-panel)) |
+| `RecordScopeResolver` | the panel of a link to a record in resources of several panels, outside of a panel (see [panels.md](panels.md#outside-of-a-panel)) |
+| `WallClock` | how a date reaches a translation that formats it, in the zone of the panel (see [texts.md](texts.md#dates)) |
 
 ## Resources declared in code
 
@@ -35,6 +39,7 @@ Attribute arguments must be constants. Anything that depends on more goes throug
 | `CrudResourceProvider` | `resources()` yields `AsCrud` objects (one per report in a config file, those of enabled modules). Routes are built from them and cached: the class is watched in debug, but what it reads needs `cache:clear` |
 | `CrudAdditionsProvider` | `pages()`, `formSections()`, `detailsSections()` |
 | `CrudDefinitionExtension` | changes a resource for the current request |
+| `DashboardWidgetExtension` | changes the widgets of the dashboards, the bundle's included (see [dashboards.md](dashboards.md#changing-a-widget)) |
 
 ```php
 final readonly class TaskNumberForAdmins implements CrudDefinitionExtension
@@ -88,6 +93,15 @@ final class ProductList extends CrudList
     }
 }
 ```
+
+Its template may extend the theme's and change one block (see [panels.md](panels.md#themes)): a part of the list
+(`list_search`, `list_sort_button`, `list_primary_link`, `list_preview_footer`...) without the rest of it. The panel
+around its rows and its preview drawer take the attributes `card:*` and `preview:*` of the component (the title row of
+a form `head:*`), its look the class tokens of the theme (`crud_class()`, [panels.md](panels.md#class-tokens)), its
+keys the shortcuts of `byfareska_crud.keyboard` (`crud_hotkey()`, `crud_shortcut()`,
+[panels.md](panels.md#keyboard)). The pages give the component more attributes of a theme's choice -
+`list_attributes`, `form_attributes` and `head_attributes`, set in a template extending `crud/list.html.twig` or
+`crud/form.html.twig`.
 
 The `id` of a live action is whatever the browser sends: unlike the props, live action arguments aren't signed. Look
 the record up through `RecordChanges` (or `CrudRecords::read()`), which keep to the scopes of the resource and ask its

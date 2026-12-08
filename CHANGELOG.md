@@ -2,6 +2,223 @@
 
 ## Unreleased
 
+### Fixed
+
+- The edit page of a Doctrine resource with a list of enums (a `simple_array` or `json` column with an `enumType`) and
+  a guessed form failed (`Unable to dehydrate value of type "array" for property "formValues"`): Doctrine guesses a
+  collection of text fields for the column, which held the enums as they were. The field is a choice of the enum's
+  cases now (`EnumType`, `multiple`), saved as a list of them.
+- The date `time_ago` gives a week and more later was formatted in the zone of the server, not in that of the panel
+  (`ChartTimezone`), as the values of type `date` are: it goes through the `WallClock` too.
+- A translation file of a bundle registered before CrudBundle (a module of the application) could not override a text
+  of the bundle: the files of the bundles are loaded in the order they are registered. The bundle's own files are now
+  loaded first of all (`CrudTranslationsPass`), so every other file of their domain wins.
+- Signing out from the user menu was refused as "Invalid CSRF token" when the page has a double-submit CSRF script
+  (Symfony's `csrf_protection_controller.js`, the bundle's CSRF listener): the form POSTed to the logout address with
+  the token in its query, and the script turns only a field into its token. The form now POSTs to the address
+  without its query, every parameter of the query (the token, whatever the firewall's `csrf_parameter`) a hidden
+  field. Theme overrides of `components/Panel/UserMenu.html.twig` should do the same (`crud_form_target()`).
+- The toast of a resource whose key has the name of one of its fields in it (`crud.knowledge_file.toast.updated` and a
+  field `file`) showed the key, broken by that value, instead of the bundle's toast: whether the application has the
+  key was read from the text, which the parameters change. It is now asked of the catalogue of the language and of
+  those it falls back to (`OptionalText`), and so is the translation of the name of an image size (`file.size.<name>`).
+- Deprecations of `doctrine/dbal` 4.6 and `doctrine/doctrine-bundle` 3.4: the values of the dashboard layouts, of the
+  ids of a bulk action and of the version of a versioned entity are converted by the types of the connection, not by
+  `Type::getType()`; the mappings the bundle adds to Doctrine have no `alias` (Doctrine ORM 3 has no aliases of
+  namespaces).
+- A controller disconnected while it waited for its live component or its rich text editor (Turbo's copy of the page,
+  an element moved and connected again) went on once it was there: the controllers of the tabs, of the filters, of
+  the operators of a filter, of the command palette and `focus-first` listened to the component twice after they
+  connected again, and still once after they were gone, and a rich text field had two editors. Each connection now
+  goes on only while it lasts: the listener is added once, and an editor mounted for a gone one is destroyed.
+- bootstrap5: Esc closes an open drawer (the preview, the menu on a small screen, a Ui:Offcanvas of yours) wherever
+  the focus is - Bootstrap heard it only with the focus inside, so not while the drawer was sliding in nor after a
+  re-render took the focus away - while nothing else (a dialog, a menu) is open over it, and asks `overlay:hide` once;
+  `data-bs-keyboard="false"` keeps it open. On iOS Safari the page under a drawer no longer jumps when it opens: it
+  goes back to where it was, and the focus off the drawer (`lib/overlay.js`).
+- bootstrap5: the menu opened as a drawer on a small screen (`.offcanvas-md`) counts as open: the keys of the page do
+  nothing under it, and it is closed before Turbo keeps a copy of the page, so "back" does not bring it back open and
+  dead.
+- tailwind: the page under an open dialog or drawer no longer scrolls (`:root:has(dialog:modal)` in
+  `assets/styles/panel.tailwind.css`), as under daisyUI's.
+
+### Changed
+
+- `CrudReturn::url()`, `afterSave()`, `afterDelete()` and `CrudSaveReturn::afterSaveTo()` take one more argument,
+  `?ListState $list = null`: the list the record was opened from (BC break for a class of the application implementing
+  them). Upgrading: add the parameter to those methods - and pass it on to the inner one in a decorator; ignore it to
+  lead where they led before.
+- `PanelAccount` has the method `avatarUrl(): ?string` (BC break for a class of the application implementing it).
+  Upgrading: add it - `return $this->inner->avatarUrl();` in a decorator, or the address of the user's picture. A
+  theme's own `components/Panel/UserMenu.html.twig` should give `Ui:Avatar` `:src="account.avatarUrl"` in place of
+  `account.user.avatar ?? null`.
+- `StorageFileUrls` takes a `SignedScopeResolver $signedScope` in place of `?string $scope` (BC break for a compiler
+  pass that set `$scope`). Upgrading: drop the pass and set `byfareska_crud.files.signed_scope` to that panel.
+- **The bundle's texts are in a translation domain of their own, `byfareska_crud`** (BC break), no longer in
+  `messages`: its files are `translations/byfareska_crud+intl-icu.<locale>.yaml`, and a file of that domain of the
+  application (ICU or not) or of any bundle overrides them. The texts of the resources (`crud.<name>.*`) stay in
+  `messages`, and so does everything else the application writes; a toast of a resource falls back to the bundle's
+  in its domain.
+  Labels either may give (actions, widgets and their settings, sections of the menu, palette entries, refusals) are
+  translated in the bundle's domain when it has the key, else in `messages`: `|crud_trans` in Twig, `CrudText` in PHP.
+  Upgrading: move the overrides of the bundle's keys from `messages*.<locale>.yaml` to
+  `byfareska_crud+intl-icu.<locale>.yaml` (keep `+intl-icu` for ICU messages); in a theme's own templates, translate a
+  key of the bundle with its domain, `'ui.action.save'|trans({}, 'byfareska_crud')`, and a label that may be the
+  bundle's (`widget.title`, `button.label`, `setting.label`, `link.label` ...) with `|crud_trans`. See
+  [texts.md](docs/texts.md).
+- The second city of the clock (`panel.clock`, the setting `zone`) is a field to type in (`searchable`), its hundreds of
+  zones filtered as you type, with `symfony/ux-autocomplete`; a plain list without it.
+- A theme's own `components/Ui/Widget.html.twig` is given the prop `appearance` too: declare it among its props
+  (`{% props ..., tone = null, appearance = null %}`), or it is written among the attributes of the card. The bundle's
+  widgets give their accent as a prop (`:accent="this.accent"`), so an override of one of their templates should too.
+- The bundle has the components `Ui:Shortcut` and `Ui:ResizeHandle` (BC break for an application with a component of
+  one of these names: it is never drawn, and the container is no longer built - `ComponentCollisionPass` names it).
+  Upgrading: rename yours, or put it into a theme of your own (`byfareska_crud.themes`) to change the bundle's.
+- `DashboardWidgets::all()` holds one widget a key: of two sources yielding the same key, the later one, as
+  `available()` already did.
+- The prebuilt assets (`public/panel`) are built again from the bundle's sources: `panel.js` has the controllers of
+  the keyboard and of the resizable panels, `panel.css` their styles and the classes the templates have taken on. The
+  stylesheet holds only the classes of the bundle's templates now (355 kB in place of 612 kB): the one it replaces
+  also had nearly 900 classes of daisyUI and Tailwind no template uses (`chat-bubble`, `hero`, `bg-cover` ...), which a
+  template of the application could use by chance. Upgrading: a template of yours with classes of its own builds its
+  own stylesheet (`entries`, see [assets.md](docs/assets.md)), as it always should have.
+
+### Added
+
+- The pages of a record lead back to the list as it was left: its page, size, order and filters (`?return=`, a
+  `ListState`). The links of a list to its records carry it - the first cell, the actions of a row and of the preview,
+  also after a live action changed the list; "new" and the pages of the resource read it when followed (`return-link`
+  controller, `data-crud-return` on the root of the list) - the pages of the record carry it on (their links, "save
+  and keep editing / view / add another"), and their "back" (Esc), "save and back" and a delete lead there. Only the
+  query of a list is taken, never an address: anything else is ignored and the way back is the list from its start.
+  `crud_return_query()` gives what a link of a template of yours adds; `CurrentListState` the list of the page. See
+  [resources.md](docs/resources.md#back-to-the-list-as-it-was-left).
+- `PanelAccount::avatarUrl()`: the picture of the one signed in, which the user menu of every theme shows (it read
+  `account.user.avatar` itself). `SecurityPanelAccount` reads the property of the user `byfareska_crud.account.avatar`
+  names (`avatar` by default; `~` for none): an address, or a reference to a file of `byfareska_crud.files`, shown at
+  the URL of its `thumbnail` - a file kept in a private storage no longer gives the browser a `private://` address.
+  See [panels.md](docs/panels.md#the-signed-in-user).
+- `BulkSelection::$locale`: the language of the one who chose the records, carried by a bulk action sent to a queue
+  with its `parameters` and `actor`, so its job writes its texts in it (`LocaleSwitcher::runWithLocale()`); a worker
+  has the default locale of the translator. The texts of the bundle outside of a request follow Symfony's
+  `LocaleSwitcher` - no locale of the bundle's to set. See [texts.md](docs/texts.md#outside-of-a-request).
+- `byfareska_crud.timezone` and `ConfiguredChartTimezone`, the `ChartTimezone` of the bundle now: the zone the panel
+  shows times in (the periods of the charts, the dates of the translations through the `WallClock`) - for everybody,
+  and where nobody is signed in: a worker, a command, an e-mail. Null (the default) is the zone of Twig, as before.
+  A `ChartTimezone` of the application for the zone of the one signed in falls back to `ConfiguredChartTimezone` for
+  nobody. See [dashboards.md](docs/dashboards.md#time-zone).
+- `RecordUrls` and `crud_record_url()`: the address of a page of a record (or of a resource) from anywhere - a
+  notification, an e-mail, a message of a worker, a command - absolute by `framework.router.default_uri` outside of a
+  request, its id as `IdMapper` writes it, the parameters of the prefix of the panel those `PageParameters` holds
+  (`within()` in a job). A resource is in one panel, its routes are of that panel; for a record in resources of
+  several panels (`['order', 'my_order']`) the one of the panel of the page is taken, elsewhere the one of
+  `byfareska_crud.default_scope`, or of a `RecordScopeResolver` of the application (the panel of the one an e-mail
+  goes to). See [panels.md](docs/panels.md#outside-of-a-panel).
+- `byfareska_crud.default_scope`: the panel of what is made where no page of a panel is asked for - a link to a
+  record of several panels, the signed URLs of files (`files.signed_scope` over it) and the panel
+  `Scopes::current()` gives there (the first of `scopes` until set). A name that is no panel is refused when the
+  container is built (`ScopeNamesPass`, in place of `SignedScopePass`), its error naming the key.
+- `byfareska_crud.files.signed_scope`, `files.storages.<name>.signed_scope` and the service `SignedScopeResolver`:
+  the panel whose URLs a file of a `url: signed` storage (its download) and a `lazy` size of an image get where no
+  page of a panel is asked for - a worker, a command, an e-mail. They had none there (null, the image itself for a
+  size). A panel that is none of `scopes` nor of a resource is refused when the container is built. Alias
+  `SignedScopeResolver` to choose by anything else (the panel of the one an e-mail goes to). The URLs are absolute by
+  `framework.router.default_uri` outside of a request. See [files.md](docs/files.md#outside-of-a-panel).
+- `byfareska_crud.wall_clock` and the service `WallClock`: how a date is handed to a translation that formats it
+  (`crud_wall_clock`, the values of type `date` and `day`, `time_ago`) to show the time of the zone of the panel.
+  `shift` (the default, as before) relabels it to the default zone of PHP, the one ICU formats in; `zone_aware`
+  (`ZoneAwareWallClock`) gives the moment in the zone of the panel, for an application whose message formatter formats
+  in the zone shown already - `shift` moved its dates twice. Alias `WallClock` for a rule of your own. See
+  [texts.md](docs/texts.md#dates).
+- Class tokens of a theme: the classes the templates share (the buttons, the panel of a list, a form and the details,
+  the head of a list, sorting, the pager, what fades while it loads) are `crud_class('<token>', more)`, the bundle's in
+  `templates/<theme>/classes.php`. A theme of the application changes some of them, or adds its own, in
+  `byfareska_crud.themes.<name>.classes`, over its parent's: no template to override for another look of a button.
+  The HTML of the bundle's themes stays as it was, but for the order of some classes and attributes, and the media
+  library of the tailwind and daisyui themes fades as the list does (`opacity-50`, was `opacity-60`). See
+  [panels.md](docs/panels.md#class-tokens).
+- `crud_loading(when, token)`: what is about to change while a request is under way gets the classes of the theme's
+  `loading` (`loading.preview` for the preview of a record) and the attribute `data-crud-loading`, in the list, its
+  preview and the media library; a theme may leave the class out (`loading: ''`) and style `[data-crud-loading]`.
+- Hooks the same in every theme: the classes `crud-list`, `crud-form`, `crud-details`, `crud-show`, `crud-preview`,
+  `crud-detail`, `crud-filler`, `crud-tabs`, `crud-tab-list`, `crud-page-head`, `crud-widget`, `crud-empty`;
+  `data-field="<field>"` on the cells and headings of a list, the values of the details and their placeholders in the
+  preview; `data-crud-part="actions"` on the column of the actions. See [panels.md](docs/panels.md#hooks).
+- The attributes `card:*` of Crud:List and Crud:Form go to the panel around the rows or the fields, `preview:*` of
+  Crud:List to its preview drawer (`{{ component('Crud:List', {resource: 'product', 'card:class': 'my-card'}) }}`).
+- The block `show_card` of `crud/show.html.twig`: the panel of the details of a record, given `record_layout`.
+- The Twig function `crud_form_target(url)` (`PanelExtension::formTarget()`): the action of a form POSTing to an
+  address with a query, and the fields of the query.
+- `OptionalText::trans()`: the translation of a key the application does not have to have, null when it has not.
+- The Twig filter `crud_trans` and `CrudText` (`translate()`, `domainOf()`, a `TranslatableInterface`): a key the
+  bundle or the application may give, translated in the bundle's domain when it has it, else in `messages`.
+- Attributes from the pages, set in a template extending one: `list_attributes` (`crud/list.html.twig`) and
+  `form_attributes` (`crud/form.html.twig`) are more attributes of the list and form components (a controller,
+  `card:*`, `preview:*`); `head_attributes` those of the title row of the list, the form and every page of a record
+  (`crud/record.html.twig`), which Crud:Form takes as `head:*`. `breadcrumbs: false` among them draws no breadcrumb
+  (bootstrap5, Ui:PageHead).
+- Blocks: `list_actions` of `crud/list.html.twig` (the buttons next to the title); `list_search`,
+  `list_clear_filters`, `list_sort_button`, `list_primary_link`, `list_preview_placeholder`, `list_preview_footer` and
+  `list_preview_close` of Crud:List, whose preview footer draws `previewBar` as buttons and `previewMenu` in a menu (a
+  theme moves actions there before `parent()`), and keeps "clear filters" in view with `clear_filters_idle`
+  (`{disabled: true}`); `shell` (given `shell_attributes`), `shell_topbar`, `shell_sidebar`, `shell_main`,
+  `panel_overlays` and, in tailwind and daisyui, `footer` of `panel/layout.html.twig`; `menu_toggle`,
+  `palette_trigger` (bootstrap5 also `palette_trigger_small`) and, in tailwind and daisyui, `brand` of Panel:Topbar.
+  The HTML of the bundle's themes stays as it was. See [panels.md](docs/panels.md#themes).
+- The value blocks `theme_default` (the colour scheme before any choice: `system`, or `dark`...) and
+  `theme_script_extra` (more script before the first paint) of `panel/base.html.twig`.
+- A keyboard layer, `byfareska_crud.keyboard`, off until `enabled: true` (the pages are drawn as before while it is
+  off): shortcuts on the buttons of the pages (`shortcuts`: save `mod+s`, back and clear filters `escape`, new `n`,
+  search `/ mod+/`, the command palette `mod+k`, the pages of a list `arrowleft` / `arrowright`, the buttons of a
+  dashboard `n`, `e`, `escape`), the keys of the actions of a record by their name (`actions`: details `d`, edit `e`,
+  delete `delete`; `ActionButton::$key` for a button of its own), shown on them and said in `aria-keyshortcuts`; and
+  its parts: `tab_digits` (1-9 open the tabs, in the `tabs` controller), `rows` (the rows of a list take the focus,
+  ↑ / ↓, Enter opens the record, the keys of its actions, ← / → the pages: the `row-keys` controller) and `zones` (off:
+  Ctrl + ← / → between the menu, the title row, the list and the tab bar: the `focus-zones` controller). A key
+  without Ctrl / ⌘ does nothing in a field, and no key of the page while a dialog, a drawer or a menu is open over
+  it. See [configuration.md](docs/configuration.md#keyboard-keyboard).
+- The controllers `hotkey` (a key clicks the element, focuses a field, opens and closes a dialog), `row-keys` and
+  `focus-zones`, and `FIELD`, `parseKeys()`, `matchKeys()`, `reachable()` of `@byfareska/crud` for controllers of the
+  application's own (`lib/keyboard.js`).
+- The component `Ui:Shortcut` (`key`, `mod`): the hint of a shortcut, ⌘ on Apple devices and Ctrl elsewhere (the
+  script before the first paint sets `data-platform="apple"`, the rule is in `assets/styles/panel.<theme>.css`), its
+  classes the theme's token `shortcut`. The Twig functions `crud_hotkey()`, `crud_shortcut()`, `crud_keys()`,
+  `crud_row_key()`, `crud_focus_zone()` and `crud_keyboard()` for a theme's own templates; the hooks
+  `data-crud-part="page-previous"` / `"page-next"` on the arrows of the pager. See
+  [panels.md](docs/panels.md#keyboard).
+- `byfareska_crud.dashboard.widgets`: what changes in a widget of `#[AsDashboardWidget]`, the bundle's included, by
+  its key - its `title`, `description`, `icon`, `accent`, `category`, `tone`, `role`, `default`, `priority`, `boards`,
+  and of its settings the `label`, `default`, `searchable`, `placeholder`, `personal`, `choices_from`, `max_length`,
+  `min`, `max`, `step`. Checked when the container is built: a key no widget has, a setting the widget has not, a
+  default the setting does not take are refused, and said (`WidgetOverrides`, `CollectWidgetsPass`). See
+  [dashboards.md](docs/dashboards.md#changing-a-widget).
+- `DashboardWidgetExtension` (autoconfigured): changes every widget of every `DashboardWidgetSource` - the bundle's
+  too - in code, without decorating `AttributeDashboardWidgets`; `DashboardWidget::withSetting()` / `setting()`,
+  `WidgetSetting::with()` and `DashboardWidget::APPEARANCE`, the name of a setting of how a card is drawn.
+- `DashboardWidgetDefinition`: the component of a widget reads its own definition, as configured and extended
+  (`this.widget`, `this.accent`, `this.tone`, `this.appearance`); `DashboardWidgets::definition($key)`. The clock, the
+  note and the quick actions draw their card by it: their accent and tone are no longer written in their templates,
+  the note and the quick actions pass their tone (`yellow`, `graphite`) as the clock did.
+- Ui:Widget: the prop `appearance`; its tone and appearance on the card, `data-tone` and `data-appearance`; the colour
+  of its icon `--crud-widget-accent` when a stylesheet sets it, else its accent (also the hand and the hub of the
+  clock). A widget on the grid of a dashboard has `data-widget="<key>"`.
+- Blocks of `panel/dashboard.html.twig`: `dashboard_item` (a widget on the grid, given `placement` and `title`),
+  `dashboard_item_controls` (its buttons in edit mode) and `dashboard_empty` (the empty dashboard). See
+  [panels.md](docs/panels.md#themes).
+- The width of a drawer: the props `width` (any CSS length, never wider than the screen) of Ui:Offcanvas and the
+  theme's token `drawer` (the classes that size it: `w-full max-w-md` in tailwind and daisyui, none in bootstrap5,
+  where the width is `--bs-offcanvas-width`); the preview of a list takes them as `preview:width`. The drawers are
+  drawn as before.
+- Resizable panels, `byfareska_crud.resizable` (none by default): `sidebar` (the menu), `preview` (the preview drawer
+  of a list) and names of your own get an edge that is dragged, or moved with ← / → (Shift: further), Home / End, and
+  Enter or a double click back to the theme's width - `Ui:ResizeHandle` (`name`, `edge`, `controls`), a separator
+  with `aria-controls` and `aria-valuenow` / `-min` / `-max`, driven by the new `resize` controller. The width is the
+  custom property `--crud-width-<name>` of `<html>`, kept between the panel's limits by its style, remembered in the
+  browser (`panel-widths`) and put back before the first paint. The props `resize` of Ui:Offcanvas (`preview:resize`)
+  and `resizable` of Panel:Sidebar do the same for one drawer or menu; `crud_resizable()` names the panels of the
+  configuration. Its look is `.crud-resize-handle` of `assets/styles/panel.<theme>.css` (`--crud-resize-color`), and
+  `<html>` has `data-crud-resizing` while it is dragged. See [panels.md](docs/panels.md#widths-of-drawers-and-panels).
+
 ## v0.4.1
 
 Panels work with the newest `symfony/ux-live-component`.

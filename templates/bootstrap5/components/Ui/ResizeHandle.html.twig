@@ -1,0 +1,23 @@
+{#
+    The edge of a panel, dragged to change the panel's width - or moved with ← / → (Shift: further), Home / End, Enter
+    back to the width of the style: a separator (role="separator") the resize controller drives. "name" is what the
+    width is remembered under and the custom property it is written to (--crud-width-<name> on <html>, which the panel's
+    style puts inside its limits: clamp(12rem, var(--crud-width-sidebar, 15rem), 30rem)); "edge" the side of the panel it
+    lies on, "end" or "start"; "controls" the id of the panel, else the panel is its parent. Its look is the theme's
+    stylesheet (.crud-resize-handle, assets/styles/panel.<theme>.css). byfareska_crud.resizable puts the remembered
+    widths back before the first paint.
+#}
+{% props name, edge = 'end', controls = null %}
+<div {{ attributes.defaults({
+    class: 'crud-resize-handle',
+    role: 'separator',
+    tabindex: '0',
+    'aria-orientation': 'vertical',
+    'aria-label': 'ui.resize.handle'|trans({}, 'byfareska_crud'),
+    'aria-controls': controls,
+    'data-edge': edge,
+    'data-controller': 'resize',
+    'data-resize-name-value': name,
+    'data-resize-edge-value': edge,
+    'data-action': 'pointerdown->resize#start pointermove->resize#move pointerup->resize#stop pointercancel->resize#stop lostpointercapture->resize#stop dblclick->resize#reset keydown->resize#key focus->resize#announce',
+}) }}></div>

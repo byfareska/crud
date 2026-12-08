@@ -6,6 +6,7 @@ namespace Byfareska\Crud\Component\Widget;
 
 use Byfareska\Crud\Attribute\AsDashboardWidget;
 use Byfareska\Crud\CommandPalette\PaletteEntry;
+use Byfareska\Crud\Dashboard\DashboardWidgetDefinition;
 use Byfareska\Crud\Dashboard\DashboardWidgetProps;
 use Byfareska\Crud\Dashboard\QuickActionChoices;
 use Byfareska\Crud\Dashboard\QuickActions;
@@ -43,6 +44,7 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 #[AsTwigComponent('Panel:QuickActionsWidget', template: 'components/Panel/QuickActionsWidget.html.twig')]
 final class QuickActionsWidget implements ScopedComponent
 {
+    use DashboardWidgetDefinition;
     use DashboardWidgetProps;
 
     /** The colours of the tiles, one after another. */

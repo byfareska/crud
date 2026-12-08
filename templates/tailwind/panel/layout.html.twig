@@ -1,33 +1,50 @@
 {#
     The shell of a panel: its menu (Panel:Sidebar), the top bar and the command palette. The page fills "content";
     "page_title" is the title of the window, "topbar_start" puts something at the start of the top bar, "topbar_actions"
-    next to the user's menu, "user_menu_items" into that menu (above "sign out") and "main_class" adds classes to <main>.
+    next to the user's menu, "user_menu_items" into that menu (above "sign out"), "main_class" adds classes to <main>
+    and "footer" goes under the page (nothing, in this theme).
+
+    The shell is a block of its own ("shell": its wrapper, given "shell_attributes" - set them in the template extending
+    this one, for a controller of the whole page), and so are its parts: "shell_sidebar", "shell_topbar", "shell_main"
+    (<main>: "content" and "footer"); "panel_overlays" are what every page has outside it - the command palette, the
+    toast, the confirm dialog, the media library and the toasts of the previous page.
 #}
 {% extends '@CrudTheme/panel/base.html.twig' %}
 
-{% block title %}{% block page_title %}{{ panel_scope().label|trans }}{% endblock %} · {{ panel_brand() }}{% endblock %}
+{% block title %}{% block page_title %}{{ panel_scope().label|crud_trans }}{% endblock %} · {{ panel_brand() }}{% endblock %}
 
 {% block body %}
+    {# Taken before the component: a block of this template is not seen from inside the content of a component. #}
+    {% set topbar_start %}{% block topbar_start %}{% endblock %}{% endset %}
+    {% set topbar_actions %}{% block topbar_actions %}{% endblock %}{% endset %}
+    {% set user_menu_items %}{% block user_menu_items %}{% endblock %}{% endset %}
+    {% block shell %}
+    {% set shell_attributes = shell_attributes ?? {} %}
     {# data-scope tells the command palette which panel it is in (the palette is kept across Turbo visits). #}
-    <div class="flex min-h-screen" data-scope="{{ panel_scope().name }}">
+    <div class="flex min-h-screen{{ shell_attributes.class is defined ? ' ' ~ shell_attributes.class }}" data-scope="{{ panel_scope().name }}"{{ crud_attrs(shell_attributes|filter((value, name) => name != 'class')) }}>
+        {% block shell_sidebar %}
         <twig:Panel:Sidebar />
+        {% endblock %}
 
         <div class="flex min-w-0 flex-1 flex-col">
-            {# Taken before the component: a block of this template is not seen from inside the content of a component. #}
-            {% set topbar_start %}{% block topbar_start %}{% endblock %}{% endset %}
-            {% set topbar_actions %}{% block topbar_actions %}{% endblock %}{% endset %}
-            {% set user_menu_items %}{% block user_menu_items %}{% endblock %}{% endset %}
+            {% block shell_topbar %}
             <twig:Panel:Topbar :userMenuItems="user_menu_items">
                 <twig:block name="start">{{ topbar_start }}</twig:block>
                 <twig:block name="actions">{{ topbar_actions }}</twig:block>
             </twig:Panel:Topbar>
+            {% endblock %}
 
+            {% block shell_main %}
             <main class="flex-1 p-4 lg:p-8 {% block main_class %}{% endblock %}">
                 {% block content %}{% endblock %}
+                {% block footer %}{% endblock %}
             </main>
+            {% endblock %}
         </div>
     </div>
+    {% endblock %}
 
+    {% block panel_overlays %}
     {# Kept across Turbo visits. #}
     <twig:Panel:CommandPaletteModal />
     <twig:Ui:Toast id="panel-toast" data-turbo-permanent />
@@ -35,7 +52,7 @@
     <twig:Ui:ConfirmDialog />
     {# The window of the library, for the fields of files of the page (byfareska_crud.files) - see pickFiles(). #}
     {% if crud_files_enabled %}
-        <twig:Ui:Modal id="crud-file-library" size="xl" aria-label="{{ 'file.library.title'|trans }}"
+        <twig:Ui:Modal id="crud-file-library" size="xl" aria-label="{{ 'file.library.title'|trans({}, 'byfareska_crud') }}"
             data-controller="overlay file-library"
             data-action="overlay:shown->overlay#focus overlay:hidden->file-library#closed file-library:open->file-library#open">
             <twig:Crud:FileLibrary :scope="panel_scope().name" />
@@ -45,4 +62,5 @@
     {% for title in app.flashes('toast') %}
         <span hidden data-controller="flash" data-flash-title-value="{{ title }}"></span>
     {% endfor %}
+    {% endblock %}
 {% endblock %}

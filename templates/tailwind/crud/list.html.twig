@@ -1,4 +1,10 @@
-{# The panel the page is put into is the application's choice: byfareska_crud.scopes.<name>.layout. #}
+{#
+ # The list page of a resource. The panel the page is put into is the application's choice:
+ # byfareska_crud.scopes.<name>.layout.
+ #
+ # A template extending it sets "list_attributes" (more attributes of the list component) and "head_attributes"
+ # (of the title row, Ui:PageHead); the block "list_actions" are the buttons next to the title.
+ #}
 {% extends layout %}
 
 {% set operation = enum('Byfareska\\Crud\\Resource\\CrudOperation') %}
@@ -6,22 +12,31 @@
 {% block page_title %}{{ crud.key('title')|trans }}{% endblock %}
 
 {% block content %}
-    <twig:Ui:PageHead :title="crud.key('title')|trans">
-        <twig:block name="actions">
-            {# What the resource adds next to "new" (#[AsCrud] listActions), e.g. the folder in view of the files. #}
-            {% if crud.listActions %}
-                {{ component(crud.listActions, {filters: app.request.query.all('filters'), resource: crud.name}) }}
-            {% endif %}
-            {# Pages of the whole resource (#[AsCrudPage(collection: true)]): an import, a kanban, a report. #}
-            {% for page in crud_collection_pages(crud) %}
-                <a class="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-xs ring-1 ring-gray-300 ring-inset hover:bg-gray-50 dark:bg-white/10 dark:text-white dark:ring-white/10 dark:hover:bg-white/20" href="{{ path(crud.route(page.name)) }}">{{ crud_icon(page.icon) }} {{ crud.key('action.' ~ page.name)|trans }}</a>
-            {% endfor %}
-            {% if crud.can(operation.Create) %}
-                <a class="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-green-500 disabled:opacity-50 dark:bg-green-500 dark:hover:bg-green-400" href="{{ path(crud.route('new')) }}">{{ crud_icon('plus-lg') }} {{ crud.key('new')|trans }}</a>
-            {% endif %}
-        </twig:block>
+    {# Rendered here, not inside the component: a block of this template is one the template extending it may change. #}
+    {% set list_actions %}{{ block('list_actions') }}{% endset %}
+    <twig:Ui:PageHead :title="crud.key('title')|trans" {{ ...(head_attributes ?? {}) }}>
+        <twig:block name="actions">{{ list_actions }}</twig:block>
     </twig:Ui:PageHead>
 
-    {# Crud:List, or the resource's own list extending it (#[AsCrud] listComponent). #}
-    {{ component(crud.listComponent, {resource: crud.name}) }}
+    {# Crud:List, or the resource's own list extending it (#[AsCrud] listComponent); "list_attributes" are more of
+       its attributes (its props, "card:*", "preview:*"). #}
+    {{ component(crud.listComponent, {resource: crud.name}|merge(list_attributes ?? {})) }}
+{% endblock %}
+
+{# The buttons next to the title: what the resource adds, its pages, "new". #}
+{% block list_actions %}
+    {# What the resource adds next to "new" (#[AsCrud] listActions), e.g. the folder in view of the files. #}
+    {% if crud.listActions %}
+        {{ component(crud.listActions, {filters: app.request.query.all('filters'), resource: crud.name}) }}
+    {% endif %}
+    {# They lead there with the list as it is when they are followed, for their way back (return-link controller: the
+       list changes without the page being loaded). #}
+    {% set return_link = {'data-controller': 'return-link', 'data-return-link-list-value': crud.name} %}
+    {# Pages of the whole resource (#[AsCrudPage(collection: true)]): an import, a kanban, a report. #}
+    {% for page in crud_collection_pages(crud) %}
+        <a class="{{ crud_class('button.secondary') }}" href="{{ path(crud.route(page.name)) }}"{{ crud_attrs(return_link) }}>{{ crud_icon(page.icon) }} {{ crud.key('action.' ~ page.name)|trans }}</a>
+    {% endfor %}
+    {% if crud.can(operation.Create) %}
+        <a class="{{ crud_class('button.success') }}" href="{{ path(crud.route('new')) }}"{{ crud_attrs(crud_hotkey('new', return_link)) }}>{{ crud_icon('plus-lg') }} {{ crud.key('new')|trans }}{{ crud_shortcut('new') }}</a>
+    {% endif %}
 {% endblock %}

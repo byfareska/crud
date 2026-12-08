@@ -7,11 +7,26 @@
     the record is part of the address (?preview=...): a page loaded with one opens the drawer by itself.
     A sortable column heading is a button: a click puts the column first in the order, a click on the first one turns
     it round, the next takes it out.
-    While a request is under way, what is about to change is faded (data-loading).
+    While a request is under way, what is about to change is faded (data-loading): it gets the theme's class "loading"
+    ("loading.preview" for the preview) and the attribute data-crud-loading - crud_loading().
 
-    Its parts are blocks - list_toolbar, list_filters, list_above_rows, list_bulk_bar, list_table (list_columns,
-    list_row, list_cell, list_row_actions, list_empty), list_footer, list_preview - the same in every theme: a theme of
-    the application, or the template of a list of a resource's own (CrudList), extends this one and changes one of them:
+    Its root is marked crud-list, the preview crud-preview; a cell and a heading carry data-field (the field of their
+    column), the column of the actions data-crud-part="actions". The attributes "card:*" of the component go to the
+    panel of the list, "preview:*" to the preview: {{ component('Crud:List', {resource: 'product', 'card:class': 'x'}) }}.
+
+    The links to the pages of a record carry the list as it is now in ?return= (crud_return_query(), the buttons of the
+    actions), so their way back brings it back - see CurrentListState. A list in the address says it on its root too
+    (data-crud-return, data-crud-return-of: its resource), for the links of the page outside it (return-link controller).
+
+    With byfareska_crud.keyboard enabled the first search field has its shortcut ("search": / or Ctrl + /), "clear
+    filters" its own (Esc); with its part "rows" the rows take the focus (row-keys controller): ↑ / ↓ between them, Enter
+    the way to the record (data-row-key="enter"), the keys of the actions of the row, ← / → the pages.
+
+    Its parts are blocks - list_toolbar (list_search, list_clear_filters), list_filters, list_above_rows,
+    list_bulk_bar, list_table (list_columns, list_sort_button, list_row, list_cell, list_primary_link,
+    list_row_actions, list_empty), list_footer, list_preview (list_preview_placeholder, list_preview_footer,
+    list_preview_close) - the same in every theme: a theme of the application, or the template of a list of a
+    resource's own (CrudList), extends this one and changes one of them:
     {% extends '@CrudTheme.bootstrap5/components/Crud/List.html.twig' %}, or '@CrudTheme/...' for the theme in use.
 #}
 {% set crud = this.definition %}
@@ -24,6 +39,10 @@
 {% set preview = computed.previewed %}
 {# Here: inside the drawer "this" is the drawer. #}
 {% set previewActions = preview ? this.recordActions(preview) : [] %}
+{# In the footer of the preview: "previewBar" as buttons (the main one, edit, last), "previewMenu" in a menu - none of
+   them unless a theme moves some there (block list_preview_footer, before parent()). #}
+{% set previewBar = previewActions|filter(action => not action.primary)|merge(previewActions|filter(action => action.primary)) %}
+{% set previewMenu = [] %}
 {% set hasPreview = this.hasPreview %}
 {% set drawer = 'crud-preview-' ~ crud.name %}
 {# Only for what replaces the rows; "delay" keeps a fast answer from flashing. Models are matched by their full name. #}
@@ -34,44 +53,60 @@
         {% set tableLoading = tableLoading ~ '|model(filters.' ~ field.vars.name ~ '.' ~ part ~ ')' %}
     {% endfor %}
 {% endfor %}
-{% set tableLoading = tableLoading ~ '|addClass(opacity-50) delay|action(bulk)|addClass(opacity-50) delay|action(delete)|addClass(opacity-50) delay|action(clearFilters)|addClass(opacity-50) delay|action(sortBy)|addClass(opacity-50)' %}
+{% set tableLoading = crud_loading([tableLoading, 'delay|action(bulk)', 'delay|action(delete)', 'delay|action(clearFilters)', 'delay|action(sortBy)']) %}
 {% set sortable = this.sortable %}
 {% set sorting = this.sorting %}
-<div {{ attributes }}>
+{# The keyboard (byfareska_crud.keyboard): "rows" - the rows take the focus and the keys of their actions (row-keys
+   controller); "zones" - the list is a part of the page Ctrl + ← / → go to. #}
+{% set rowKeys = crud_keyboard('rows') %}
+{# The list as it is now, for the links of the page to the pages of a record (return-link controller); none for a list
+   that keeps its state to itself. #}
+{% set returnState = this.returnState %}
+<div {{ attributes.defaults({class: 'crud-list'}
+    |merge(returnState ? {'data-crud-return': returnState.query, 'data-crud-return-of': crud.name} : {})
+    |merge(rowKeys ? {'data-controller': 'row-keys', 'data-action': 'keydown->row-keys#press focusin->row-keys#remember overlay:hidden@document->row-keys#restore'} : {})
+    |merge(crud_focus_zone(rowKeys ? 'tbody tr, input' : 'input, button, a[href]', rowKeys ? 'tbody tr' : null))) }}>
     {% set inViewFields = this.inViewFields %}
     {% set panelFields = this.panelFields %}
     {% set filtersShown = panelFields is not empty and this.filtersShown %}
     {# The panel of the filters opens in the browser (filters-panel controller). #}
-    <section class="card border-0 shadow-sm overflow-hidden" data-scroll-anchor data-controller="filters-panel" data-filters-panel-shown-value="{{ filtersShown ? 'true' : 'false' }}" data-filters-panel-open-class="btn-secondary" data-filters-panel-closed-class="btn-outline-secondary">
+    <section {{ attributes.nested('card').defaults({class: crud_class('card', 'overflow-hidden'), 'data-controller': 'filters-panel'}) }} data-scroll-anchor data-filters-panel-shown-value="{{ filtersShown ? 'true' : 'false' }}" data-filters-panel-open-class="{{ crud_class('toolbar.toggle.open') }}" data-filters-panel-closed-class="{{ crud_class('toolbar.toggle.closed') }}">
         {% set activeFilters = this.activeFilterCount %}
         {# The head of the list: how many there are, the search, the button of the filters. #}
         {% block list_toolbar %}
-        <div class="card-body border-bottom d-flex flex-wrap align-items-center gap-2">
-            <span class="fw-semibold">{{ ((result.more ?? false) ? 'crud.total_more_html' : 'crud.total_html')|trans({count: result.total})|raw }}</span>
+        <div class="{{ crud_class('toolbar') }}">
+            <span class="fw-semibold">{{ ((result.more ?? false) ? 'crud.total_more_html' : 'crud.total_html')|trans({count: result.total}, 'byfareska_crud')|raw }}</span>
             <div class="ms-auto d-flex flex-wrap align-items-center gap-2">
                 {% for field in this.searchFields %}
+                    {# A search field: "field", "loop". #}
+                    {% block list_search %}
                     {% form_theme field with crud_form_themes() %}
                     {% set invalid = field.vars.errors|length > 0 %}
-                    {% set label = field.vars.label ? field.vars.label|trans : field.vars.name|humanize %}
-                    <div class="input-group input-group-sm" style="width: 16rem"{% if invalid %} title="{{ field.vars.errors|map(error => error.message)|join(' ') }}"{% endif %}>
+                    {% set label = field.vars.label ? field.vars.label|crud_trans : field.vars.name|humanize %}
+                    <div class="{{ crud_class('search') }}" style="width: 16rem"{% if invalid %} title="{{ field.vars.errors|map(error => error.message)|join(' ') }}"{% endif %}>
                         <span class="input-group-text bg-body">{{ crud_icon('search') }}</span>
                         {# The value as typed, not as the form normalised it (trimmed) - see CrudList::completeFilters(). #}
-                        {{ form_widget(field, {value: this.filters[field.vars.name] ?? field.vars.value, attr: field.vars.attr|merge({
+                        {{ form_widget(field, {value: this.filters[field.vars.name] ?? field.vars.value, attr: (loop.first ? crud_hotkey('search', field.vars.attr) : field.vars.attr)|merge({
                             class: 'form-control form-control-sm' ~ (invalid ? ' is-invalid'),
-                            placeholder: 'crud.search',
+                            placeholder: t('crud.search', {}, 'byfareska_crud'),
                             'aria-label': label,
                             'data-model': 'debounce(250)|filters.' ~ field.vars.name,
                         })}) }}
+                        {% if loop.first and crud_keys('search') %}<span class="input-group-text bg-body d-none d-md-flex">{{ crud_shortcut('search') }}</span>{% endif %}
                     </div>
+                    {% endblock %}
                 {% endfor %}
                 {% if panelFields is not empty %}
-                    <button class="btn btn-sm {{ filtersShown ? 'btn-secondary' : 'btn-outline-secondary' }}" type="button" aria-expanded="{{ filtersShown ? 'true' : 'false' }}" aria-controls="crud-filters-{{ crud.name }}" data-filters-panel-target="toggle" data-action="filters-panel#toggle">
-                        {{ crud_icon('funnel', 'me-1') }} {{ (inViewFields is empty ? 'crud.filter.title' : 'crud.filter.more')|trans }}
-                        {% if activeFilters > 0 %}<span class="badge rounded-pill text-bg-primary ms-1">{{ activeFilters }}</span>{% endif %}
+                    <button class="{{ crud_class('toolbar.toggle', crud_class(filtersShown ? 'toolbar.toggle.open' : 'toolbar.toggle.closed')) }}" type="button" aria-expanded="{{ filtersShown ? 'true' : 'false' }}" aria-controls="crud-filters-{{ crud.name }}" data-filters-panel-target="toggle" data-action="filters-panel#toggle">
+                        {{ crud_icon('funnel', 'me-1') }} {{ (inViewFields is empty ? 'crud.filter.title' : 'crud.filter.more')|trans({}, 'byfareska_crud') }}
+                        {% if activeFilters > 0 %}<span class="{{ crud_class('badge', 'ms-1') }}">{{ activeFilters }}</span>{% endif %}
                     </button>
                 {% endif %}
-                {# Without a filter it is gone. #}
-                <button class="btn btn-sm btn-outline-secondary" type="button" data-action="live#action" data-live-action-param="clearFilters"{{ this.filtered ? '' : ' hidden disabled' }}>{{ crud_icon('x-lg', 'me-1') }} {{ 'crud.clear_filters'|trans }}</button>
+                {# Without a filter it is gone: it gets "clear_filters_idle" ({hidden: true, disabled: true}), which a
+                   template extending this one sets to keep it in view, disabled ({disabled: true}). #}
+                {% block list_clear_filters %}
+                <button class="{{ crud_class('toolbar.button') }}" type="button" data-action="live#action" data-live-action-param="clearFilters"{{ this.filtered ? '' : crud_attrs(clear_filters_idle ?? {hidden: true, disabled: true}) }}{{ crud_attrs(crud_hotkey('clear_filters')) }}>{{ crud_icon('x-lg', 'me-1') }} {{ 'crud.clear_filters'|trans({}, 'byfareska_crud') }}{{ crud_shortcut('clear_filters') }}</button>
+                {% endblock %}
             </div>
         </div>
         {% endblock %}
@@ -108,14 +143,14 @@
         {% if selectable and (this.allMatching or this.selected is not empty) %}
             <div class="d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-bottom bg-primary-subtle text-primary-emphasis small">
                 <span class="me-auto">
-                    {{- (this.allMatching ? 'crud.all_matching_selected' : 'crud.selected')|trans({count: this.selectedCount(result)}) -}}
+                    {{- (this.allMatching ? 'crud.all_matching_selected' : 'crud.selected')|trans({count: this.selectedCount(result)}, 'byfareska_crud') -}}
                     {# The whole page chosen, and the filters match more: all of them, on every page. #}
                     {% if this.canSelectAllMatching(result) %}
-                        <button class="btn btn-link btn-sm align-baseline p-0 ms-2" type="button" data-action="live#action" data-live-action-param="selectAllMatching">{{ 'crud.select_all_matching'|trans({count: result.total}) }}</button>
+                        <button class="btn btn-link btn-sm align-baseline p-0 ms-2" type="button" data-action="live#action" data-live-action-param="selectAllMatching">{{ 'crud.select_all_matching'|trans({count: result.total}, 'byfareska_crud') }}</button>
                     {% endif %}
                 </span>
                 {% for action in this.bulkButtons(result) %}{{ crud_action(action, 'bar') }}{% endfor %}
-                <button class="btn btn-sm btn-link text-primary-emphasis" type="button" data-action="live#action" data-live-action-param="clearSelection">{{ 'crud.clear_selection'|trans }}</button>
+                <button class="btn btn-sm btn-link text-primary-emphasis" type="button" data-action="live#action" data-live-action-param="clearSelection">{{ 'crud.clear_selection'|trans({}, 'byfareska_crud') }}</button>
             </div>
         {% endif %}
         {% endblock %}
@@ -132,7 +167,7 @@
                     <tr>
                         {% if selectable %}
                             {% set pageSelection = this.pageSelection(result) %}
-                            <th class="text-center ps-3" style="width: 1%"><input class="form-check-input" type="checkbox" aria-label="{{ 'crud.select_page'|trans }}"{{ pageSelection ? ' checked' }} data-controller="indeterminate" data-indeterminate-mixed-value="{{ pageSelection is null ? 'true' : 'false' }}" data-action="change->live#action" data-live-action-param="selectPage"></th>
+                            <th class="text-center ps-3" style="width: 1%"><input class="form-check-input" type="checkbox" aria-label="{{ 'crud.select_page'|trans({}, 'byfareska_crud') }}"{{ pageSelection ? ' checked' }} data-controller="indeterminate" data-indeterminate-mixed-value="{{ pageSelection is null ? 'true' : 'false' }}" data-action="change->live#action" data-live-action-param="selectPage"></th>
                         {% endif %}
                         {# The headings of the columns. #}
                         {% block list_columns %}
@@ -140,15 +175,18 @@
                             {% if column.field in sortable %}
                                 {% set order = sorting[column.field] ?? null %}
                                 {# aria-sort belongs to one column only: the one the list is ordered by first. #}
-                                <th{{ crud_attrs({class: ((loop.first ? edgeStart) ~ (loop.last ? edgeEnd))|trim ?: null}) }} aria-sort="{{ order and (order.place ?? 1) == 1 ? (order.descending ? 'descending' : 'ascending') : 'none' }}">
-                                    <button class="btn btn-link p-0 border-0 align-baseline fw-semibold text-decoration-none text-nowrap {{ order ? 'link-body-emphasis' : 'link-secondary' }}" style="font-size: inherit" type="button" title="{{ 'crud.sort_tip'|trans }}" data-action="live#action" data-live-action-param="sortBy" data-live-field-param="{{ column.field }}">{{ column.label|trans }} {{ crud_icon(order ? (order.descending ? 'sort-down' : 'sort-up') : 'arrow-down-up', order ? 'text-primary' : 'text-body-tertiary') }}{% if order and order.place %}<sup>{{ order.place }}</sup>{% endif %}</button>
+                                <th{{ crud_attrs({class: ((loop.first ? edgeStart) ~ (loop.last ? edgeEnd))|trim ?: null, 'data-field': column.field}) }} aria-sort="{{ order and (order.place ?? 1) == 1 ? (order.descending ? 'descending' : 'ascending') : 'none' }}">
+                                    {# The button sorting by it: "column", "order" (null while not sorted by it; "descending", "place" among several). #}
+                                    {% block list_sort_button %}
+                                    <button class="{{ crud_class(order ? 'sort.active' : 'sort') }}" style="font-size: inherit" type="button" title="{{ 'crud.sort_tip'|trans({}, 'byfareska_crud') }}" data-action="live#action" data-live-action-param="sortBy" data-live-field-param="{{ column.field }}">{{ column.label|crud_trans }} {{ crud_icon(order ? (order.descending ? 'sort-down' : 'sort-up') : 'arrow-down-up', order ? 'text-primary' : 'text-body-tertiary') }}{% if order and order.place %}<sup>{{ order.place }}</sup>{% endif %}</button>
+                                    {% endblock %}
                                 </th>
                             {% else %}
-                                <th class="text-nowrap fw-semibold text-body-secondary{{ loop.first ? edgeStart }}{{ loop.last ? edgeEnd }}">{{ column.label|trans }}</th>
+                                <th class="text-nowrap fw-semibold text-body-secondary{{ loop.first ? edgeStart }}{{ loop.last ? edgeEnd }}" data-field="{{ column.field }}">{{ column.label|crud_trans }}</th>
                             {% endif %}
                         {% endfor %}
                         {% endblock %}
-                        {% if hasActions %}<th class="pe-3"><span class="visually-hidden">{{ 'crud.actions'|trans }}</span></th>{% endif %}
+                        {% if hasActions %}<th class="pe-3" data-crud-part="actions"><span class="visually-hidden">{{ 'crud.actions'|trans({}, 'byfareska_crud') }}</span></th>{% endif %}
                     </tr>
                 </thead>
                 <tbody>
@@ -159,25 +197,30 @@
                         {# What the RecordRow services of the resource add: a class, data attributes. #}
                         {# The row of a record: "item", "id". #}
                         {% block list_row %}
-                        <tr id="{{ crud.name }}-{{ id }}"{{ crud_attrs(this.rowAttributes(item, result)) }}>
+                        <tr id="{{ crud.name }}-{{ id }}"{{ crud_attrs((rowKeys ? {tabindex: '-1'} : {})|merge(this.rowAttributes(item, result))) }}>
                             {% if selectable %}
-                                <td class="text-center ps-3"><input class="form-check-input" type="checkbox" value="{{ id }}" aria-label="{{ 'crud.select'|trans }}"{{ this.allMatching or id in this.selected ? ' checked' }}{{ this.allMatching ? ' disabled' }} data-model="selected[]"></td>
+                                <td class="text-center ps-3"><input class="form-check-input" type="checkbox" value="{{ id }}" aria-label="{{ 'crud.select'|trans({}, 'byfareska_crud') }}"{{ this.allMatching or id in this.selected ? ' checked' }}{{ this.allMatching ? ' disabled' }} data-model="selected[]"></td>
                             {% endif %}
                             {% for column in crud.columns %}
                                 {# The cell of a column: "column", "value", "item", "id", "loop" (the first leads to the record). #}
                                 {% block list_cell %}
                                 {% set value = item[column.field] ?? null %}
                                 {% set edge = ((loop.first ? edgeStart) ~ (loop.last ? edgeEnd))|trim %}
-                                <td{{ crud_attrs(openPreview|merge({class: edge ?: null})) }}>
+                                <td{{ crud_attrs(openPreview|merge({class: edge ?: null, 'data-field': column.field})) }}>
                                     {# Captured, not assigned: an assignment would forget that the output is HTML already. #}
                                     {% set printed %}{{ crud_value(crud, column, value, item, 'list') }}{% endset %}
-                                    {% if loop.first and openPreview is not empty %}
-                                        {# The keyboard's way to the preview: its click is handled by the cell. #}
-                                        <button class="btn btn-sm btn-link p-0 text-start text-decoration-none fw-semibold link-body-emphasis" type="button">{{ printed }}</button>
-                                    {% elseif loop.first and crud.can(operation.Read) %}
-                                        <a class="fw-semibold link-body-emphasis text-decoration-none" href="{{ path(crud.route('show'), {id: id}) }}">{{ printed }}</a>
-                                    {% elseif loop.first and crud.can(operation.Update) %}
-                                        <a class="fw-semibold link-body-emphasis text-decoration-none" href="{{ path(crud.route('edit'), {id: id}) }}">{{ printed }}</a>
+                                    {# The first leads to the record: its preview, else its details, else its form. #}
+                                    {% set link = not loop.first ? null : (openPreview is not empty ? 'preview' : (crud.can(operation.Read) ? 'show' : (crud.can(operation.Update) ? 'edit' : null))) %}
+                                    {% if link %}
+                                        {# The way to the record from its first cell: "link" ("preview", "show", "edit"), "printed" (the value), "id". #}
+                                        {% block list_primary_link %}
+                                        {% if link == 'preview' %}
+                                            {# The keyboard's way to the preview: its click is handled by the cell. #}
+                                            <button class="btn btn-sm btn-link p-0 text-start text-decoration-none fw-semibold link-body-emphasis" type="button"{% if rowKeys %} data-row-key="enter"{% endif %}>{{ printed }}</button>
+                                        {% else %}
+                                            <a class="fw-semibold link-body-emphasis text-decoration-none" href="{{ path(crud.route(link), {id: id}|merge(crud_return_query())) }}"{% if rowKeys %} data-row-key="enter"{% endif %}>{{ printed }}</a>
+                                        {% endif %}
+                                        {% endblock %}
                                     {% else %}
                                         {{ printed }}
                                     {% endif %}
@@ -189,14 +232,14 @@
                                 {# Drawn by the theme (@CrudTheme/crud/actions.html.twig) or by an action's own component. #}
                                 {% set rowActions = this.rowActions(item, result) %}
                                 {% set menu = rowActions|filter(action => not action.inline) %}
-                                <td class="text-end text-nowrap pe-3" style="width: 1%">
+                                <td class="text-end text-nowrap pe-3" style="width: 1%" data-crud-part="actions">
                                     <div class="d-inline-flex align-items-center gap-1">
                                     {% for action in rowActions|filter(action => action.inline) %}
                                         {{ crud_action(action, 'row') }}
                                     {% endfor %}
                                     {% if menu is not empty %}
                                         <div class="dropdown">
-                                            <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{{ 'crud.actions'|trans }}">{{ crud_icon('three-dots') }}</button>
+                                            <button class="{{ crud_class('button.icon', 'btn-outline-secondary') }}" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="{{ 'crud.actions'|trans({}, 'byfareska_crud') }}">{{ crud_icon('three-dots') }}</button>
                                             <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                                                 {% for action in menu %}
                                                     <li>{{ crud_action(action, 'menu') }}</li>
@@ -215,7 +258,7 @@
             </table>
             {% block list_empty %}
             {% if result.items is empty %}
-                <twig:Ui:EmptyState :icon="crud.icon" :title="'crud.empty'|trans" />
+                <twig:Ui:EmptyState :icon="crud.icon" :title="'crud.empty'|trans({}, 'byfareska_crud')" />
             {% endif %}
             {% endblock %}
         </div>
@@ -228,7 +271,7 @@
             {% set from = (result.page - 1) * result.perPage + 1 %}
             <div class="d-flex align-items-center gap-2 text-body-secondary">
                 {% if this.pageSizes|length > 1 %}
-                    <label for="{{ crud.name }}-per-page">{{ 'ui.list.per_page'|trans }}</label>
+                    <label for="{{ crud.name }}-per-page">{{ 'ui.list.per_page'|trans({}, 'byfareska_crud') }}</label>
                     <select class="form-select form-select-sm w-auto" id="{{ crud.name }}-per-page" data-controller="live-set" data-live-set-model-value="perPage" data-live-set-keep-value="true" data-action="change->live-set#now">
                         {% for size in this.pageSizes %}
                             <option value="{{ size }}"{{ size == this.pageSize ? ' selected' }}>{{ size }}</option>
@@ -236,16 +279,51 @@
                     </select>
                     <span class="d-none d-sm-inline">·</span>
                 {% endif %}
-                <span class="d-none d-sm-inline">{{ ((result.more ?? false) ? 'ui.list.shown_more_html' : 'ui.list.shown_html')|trans({shown: result.items|length, from: from, to: from + result.items|length - 1, total: result.total})|raw }}</span>
+                <span class="d-none d-sm-inline">{{ ((result.more ?? false) ? 'ui.list.shown_more_html' : 'ui.list.shown_html')|trans({shown: result.items|length, from: from, to: from + result.items|length - 1, total: result.total}, 'byfareska_crud')|raw }}</span>
             </div>
             <twig:Ui:Pagination :page="result.page" :pageCount="result.pageCount" />
         </div>
         {% endblock %}
     </section>
 
-    {# The preview drawer of a record. #}
+    {# The preview drawer of a record: preview:width, preview:resize (or byfareska_crud.resizable "preview") - see Ui:Offcanvas. #}
     {% block list_preview %}
     {% if hasPreview %}
+        {# Rendered here, not inside the component: a block of this template is one the template extending it may change. #}
+        {% set preview_placeholder %}
+        {% if not preview %}
+            {# Opened for the first time: the record is still on its way, show where its values will be. #}
+            {% block list_preview_placeholder %}
+            <div class="placeholder-glow">
+                {% for column in crud.details ?: crud.columns %}
+                    <dl class="mb-3 crud-detail" data-field="{{ column.field }}"><dt class="small text-body-secondary fw-normal">{{ column.label|crud_trans }}</dt><dd><span class="placeholder col-6"></span></dd></dl>
+                {% endfor %}
+            </div>
+            {% endblock %}
+        {% endif %}
+        {% endset %}
+        {# What can be done with the record: "previewBar" as buttons, "previewMenu" in a menu; then the way out. #}
+        {% set preview_footer %}
+        {% block list_preview_footer %}
+            {# Drawn by the theme, the main one (edit) last. #}
+            {% for action in previewBar %}
+                {{ crud_action(action, 'bar') }}
+            {% endfor %}
+            {% if previewMenu is not empty %}
+                <div class="dropup">
+                    <button class="{{ crud_class('button.icon', 'btn-outline-secondary') }}" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="{{ 'crud.actions'|trans({}, 'byfareska_crud') }}" aria-label="{{ 'crud.actions'|trans({}, 'byfareska_crud') }}">{{ crud_icon('three-dots') }}</button>
+                    <ul class="dropdown-menu shadow-sm">
+                        {% for action in previewMenu %}
+                            <li>{{ crud_action(action, 'menu') }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+            {% block list_preview_close %}
+            <button class="{{ crud_class('button.secondary', 'ms-auto') }}" type="button" data-bs-dismiss="offcanvas">{{ 'ui.action.close'|trans({}, 'byfareska_crud') }}</button>
+            {% endblock %}
+        {% endblock %}
+        {% endset %}
         <twig:Ui:Offcanvas
             :id="drawer"
             :title="preview.title ?? crud.key('title')|trans"
@@ -253,26 +331,16 @@
             data-action="crud-preview:close@window->overlay#close overlay:hidden->live#action"
             data-live-action-param="closePreview"
             data-overlay-open-value="{{ preview ? 'true' : 'false' }}"
-            data-loading="action(preview)|addClass(opacity-50)"
+            data-loading="{{ crud_loading('action(preview)', 'loading.preview') }}"
+            {{ ...attributes.nested('preview').defaults({class: 'crud-preview'}|merge('preview' in crud_resizable() ? {resize: 'preview'} : {})).all() }}
         >
             {% if preview %}
                 <twig:Crud:Details :layout="crud_details_layout(crud, preview, true)" />
             {% else %}
-                {# Opened for the first time: the record is still on its way, show where its values will be. #}
-                <div class="placeholder-glow">
-                    {% for column in crud.details ?: crud.columns %}
-                        <dl class="mb-3"><dt class="small text-body-secondary fw-normal">{{ column.label|trans }}</dt><dd><span class="placeholder col-6"></span></dd></dl>
-                    {% endfor %}
-                </div>
+                {{ preview_placeholder }}
             {% endif %}
 
-            <twig:block name="footer">
-                {# Drawn by the theme, the main one (edit) last. #}
-                {% for action in previewActions|filter(action => not action.primary)|merge(previewActions|filter(action => action.primary)) %}
-                    {{ crud_action(action, 'bar') }}
-                {% endfor %}
-                <button class="btn btn-sm btn-outline-secondary ms-auto" type="button" data-bs-dismiss="offcanvas">{{ 'ui.action.close'|trans }}</button>
-            </twig:block>
+            <twig:block name="footer">{{ preview_footer }}</twig:block>
         </twig:Ui:Offcanvas>
     {% endif %}
     {% endblock %}
@@ -289,7 +357,7 @@
         {% set isChoice = 'choice' in field.vars.block_prefixes %}
         {% set invalid = field.vars.errors|length > 0 %}
         {# The label of the DTO's form field: a translation key. #}
-        {% set label = field.vars.label ? field.vars.label|trans : field.vars.name|humanize %}
+        {% set label = field.vars.label ? field.vars.label|crud_trans : field.vars.name|humanize %}
         <label class="form-label small fw-medium text-body-secondary mb-1" for="{{ field.vars.id }}">{{ label }}</label>
         {{ form_widget(field, {value: typed ?? field.vars.value, attr: field.vars.attr|merge({
             class: (isChoice ? 'form-select form-select-sm' : 'form-control form-control-sm') ~ (invalid ? ' is-invalid'),
@@ -315,7 +383,7 @@
     {% set many = comparison in many_comparisons and field.values is defined %}
     {% set presence = comparison in presence_comparisons %}
     {% set invalid = field.vars.errors|length > 0 %}
-    {% set label = field.vars.label ? field.vars.label|trans : field.vars.name|humanize %}
+    {% set label = field.vars.label ? field.vars.label|crud_trans : field.vars.name|humanize %}
     {% set model = 'filters.' ~ field.vars.name ~ '.' %}
     {% set dates = ('date' in field.value.vars.block_prefixes or 'datetime' in field.value.vars.block_prefixes) and (field.value.vars.widget ?? null) == 'single_text' %}
     {# A choice of how it compares is made in the browser, the server asked only when there is a value (comparison controller). #}
@@ -326,7 +394,7 @@
                 {{ form_widget(field.comparison, {value: comparison, attr: {
                     class: 'form-select form-select-sm w-auto border-0 bg-transparent py-0 ps-1 text-body-secondary fw-medium',
                     style: 'font-size: .8125rem',
-                    'aria-label': 'crud.filter.comparison.label'|trans({field: label}),
+                    'aria-label': 'crud.filter.comparison.label'|trans({field: label}, 'byfareska_crud'),
                     'data-model': 'norender|' ~ model ~ 'comparison',
                     'data-comparison-target': 'select',
                     'data-action': 'comparison#change',
@@ -342,7 +410,7 @@
                     {% set child = field[part] %}
                     {% set isChoice = 'choice' in child.vars.block_prefixes %}
                     {% if part == 'to' %}<span class="text-body-secondary" data-comparison-target="between"{{ between ? '' : ' hidden' }}>–</span>{% endif %}
-                    {% set hint = (part == 'value' ? 'crud.filter.from' : 'crud.filter.to')|trans %}
+                    {% set hint = (part == 'value' ? 'crud.filter.from' : 'crud.filter.to')|trans({}, 'byfareska_crud') %}
                     {# The value as typed, not as the form normalised it (trimmed) - see CrudList::completeFilters(). #}
                     {{ form_widget(child, {value: typed[part] ?? child.vars.value, attr: child.vars.attr|merge({
                         class: (isChoice ? 'form-select form-select-sm' : 'form-control form-control-sm') ~ ' flex-grow-1' ~ (invalid ? ' is-invalid'),
@@ -378,13 +446,13 @@
 {% macro date_filter(field, typed, between, label, model, invalid) %}
     {% set from = typed.value ?? field.value.vars.value %}
     {% set to = field.to is defined ? typed.to ?? field.to.vars.value : '' %}
-    {% set range = 'crud.filter.from'|trans ~ ' — ' ~ 'crud.filter.to'|trans %}
+    {% set range = 'crud.filter.from'|trans({}, 'byfareska_crud') ~ ' — ' ~ 'crud.filter.to'|trans({}, 'byfareska_crud') %}
     {% set placeholder = between ? range : '' %}
-    <div class="position-relative" data-controller="date-range" data-comparison-target="dates" data-placeholder="{{ range }}" data-date-range-range-value="{{ between ? 'true' : 'false' }}" data-date-range-from-value="{{ from }}" data-date-range-to-value="{{ to }}" data-date-range-locale-value="{{ app.request.locale }}" data-date-range-placeholder-value="{{ placeholder }}" data-date-range-time-value="{{ 'datetime' in field.value.vars.block_prefixes ? 'true' : 'false' }}" data-date-range-labels-value="{{ {from: 'crud.filter.from'|trans, to: 'crud.filter.to'|trans, time: 'crud.filter.time'|trans, dialog: label}|json_encode }}">
+    <div class="position-relative" data-controller="date-range" data-comparison-target="dates" data-placeholder="{{ range }}" data-date-range-range-value="{{ between ? 'true' : 'false' }}" data-date-range-from-value="{{ from }}" data-date-range-to-value="{{ to }}" data-date-range-locale-value="{{ app.request.locale }}" data-date-range-placeholder-value="{{ placeholder }}" data-date-range-time-value="{{ 'datetime' in field.value.vars.block_prefixes ? 'true' : 'false' }}" data-date-range-labels-value="{{ {from: 'crud.filter.from'|trans({}, 'byfareska_crud'), to: 'crud.filter.to'|trans({}, 'byfareska_crud'), time: 'crud.filter.time'|trans({}, 'byfareska_crud'), dialog: label}|json_encode }}">
         {{ form_widget(field.value, {type: 'hidden', value: from, attr: {'data-model': model ~ 'value', 'data-date-range-target': 'from', 'data-comparison-target': 'value'}}) }}
         {% if field.to is defined %}{{ form_widget(field.to, {type: 'hidden', value: to, attr: {'data-model': model ~ 'to', 'data-date-range-target': 'to', 'data-comparison-target': 'value'}}) }}{% endif %}
         {{ crud_icon('calendar3', 'position-absolute top-50 translate-middle-y text-body-secondary pe-none', {style: 'inset-inline-start: .625rem; font-size: .8125rem'}) }}
         <input type="text" readonly id="{{ field.value.vars.id }}_dates" class="form-control form-control-sm text-truncate{{ invalid ? ' is-invalid' }}" style="padding-left: 2rem; padding-right: 2rem; cursor: pointer" placeholder="{{ placeholder }}" aria-label="{{ label }}" aria-haspopup="dialog" aria-expanded="false" autocomplete="off" data-live-ignore data-date-range-target="display" data-action="click->date-range#toggle keydown->date-range#key">
-        <button type="button" class="btn btn-sm btn-link position-absolute top-50 end-0 translate-middle-y text-body-secondary px-2 py-0" aria-label="{{ 'crud.filter.clear'|trans }}" title="{{ 'crud.filter.clear'|trans }}" data-date-range-target="clear" data-action="date-range#clear"{{ from or to ? '' : ' hidden' }}>{{ crud_icon('x-lg') }}</button>
+        <button type="button" class="btn btn-sm btn-link position-absolute top-50 end-0 translate-middle-y text-body-secondary px-2 py-0" aria-label="{{ 'crud.filter.clear'|trans({}, 'byfareska_crud') }}" title="{{ 'crud.filter.clear'|trans({}, 'byfareska_crud') }}" data-date-range-target="clear" data-action="date-range#clear"{{ from or to ? '' : ' hidden' }}>{{ crud_icon('x-lg') }}</button>
     </div>
 {% endmacro %}

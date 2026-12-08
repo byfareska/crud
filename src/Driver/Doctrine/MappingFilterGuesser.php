@@ -6,6 +6,7 @@ namespace Byfareska\Crud\Driver\Doctrine;
 
 use Byfareska\Crud\Attribute\AsCrud;
 use Byfareska\Crud\Filter\Comparison;
+use Byfareska\Crud\Translation\CrudText;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use LogicException;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
@@ -14,6 +15,7 @@ use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormRegistryInterface;
 use Symfony\Component\Form\ResolvedFormTypeInterface;
+use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * The filter of a field from its mapping ({@see DoctrineFilterGuesser}), a {@see FieldFilter}:
@@ -75,6 +77,7 @@ final readonly class MappingFilterGuesser implements DoctrineFilterGuesser
             return $type === null
                 ? $this->filter($field, [Comparison::Equals], ChoiceType::class, [
                     'choices' => ['crud.filter.yes' => true, 'crud.filter.no' => false],
+                    'choice_translation_domain' => CrudText::DOMAIN,
                 ])
                 : $this->filter($field, [Comparison::Equals], $type);
         }
@@ -113,7 +116,7 @@ final readonly class MappingFilterGuesser implements DoctrineFilterGuesser
     {
         if ($this->extends($type, ChoiceType::class)) {
             // A filter is one value, also of a collection (MEMBER OF).
-            $options = ['placeholder' => 'crud.filter.any'] + $options;
+            $options = ['placeholder' => new TranslatableMessage('crud.filter.any', [], CrudText::DOMAIN)] + $options;
             $options['multiple'] = false;
         }
 

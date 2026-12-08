@@ -38,10 +38,17 @@ final class Themes implements ResetInterface
         'coffee', 'dim', 'sunset', 'abyss',
     ];
 
+    /** The file of the directory of a theme of the bundle with its classes by token. */
+    public const string CLASSES_FILE = 'classes.php';
+
     private ?string $current = null;
 
+    /** @var array<string, array<string, string>> the classes of the themes, merged with their parents', by name */
+    private array $classes = [];
+
     /**
-     * @param array<string, array{path: string, parent: string|null}> $themes every theme by name, the bundle's too
+     * @param array<string, array{path: string, parent: string|null, classes?: array<string, string>}> $themes every
+     *     theme by name, the bundle's too
      */
     public function __construct(
         #[Autowire(param: 'byfareska_crud.themes')]
@@ -76,6 +83,28 @@ final class Themes implements ResetInterface
     }
 
     /**
+     * The classes of a theme by token (crud_class()): those of its parents, each changed by the theme after it.
+     *
+     * @return array<string, string>
+     *
+     * @throws InvalidArgumentException when there is no such theme
+     * @throws LogicException when the parents go round in a circle
+     */
+    public function classes(?string $name = null): array
+    {
+        $name ??= $this->current();
+        if (!isset($this->classes[$name])) {
+            $classes = [];
+            foreach (array_reverse($this->lineage($name)) as $theme) {
+                $classes = [...$classes, ...($this->themes[$theme]['classes'] ?? [])];
+            }
+            $this->classes[$name] = $classes;
+        }
+
+        return $this->classes[$name];
+    }
+
+    /**
      * Where the templates of a theme are looked for: its own directory first, then those of its parents.
      *
      * @return list<string>
@@ -85,8 +114,23 @@ final class Themes implements ResetInterface
      */
     public function directories(?string $name = null): array
     {
-        $name ??= $this->current();
-        $directories = [];
+        return array_map(
+            fn (string $theme): string => $this->themes[$theme]['path'],
+            $this->lineage($name ?? $this->current()),
+        );
+    }
+
+    /**
+     * A theme and its parents, the theme first.
+     *
+     * @return list<string>
+     *
+     * @throws InvalidArgumentException when there is no such theme
+     * @throws LogicException when the parents go round in a circle
+     */
+    private function lineage(?string $name): array
+    {
+        $lineage = [];
         $seen = [];
         while ($name !== null) {
             $theme = $this->themes[$name]
@@ -99,10 +143,10 @@ final class Themes implements ResetInterface
                 throw new LogicException(sprintf('The panel theme "%s" is its own parent.', $name));
             }
             $seen[$name] = true;
-            $directories[] = $theme['path'];
+            $lineage[] = $name;
             $name = $theme['parent'];
         }
 
-        return $directories;
+        return $lineage;
     }
 }

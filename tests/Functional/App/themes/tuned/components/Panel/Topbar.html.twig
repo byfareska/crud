@@ -1,0 +1,6 @@
+{# The top bar of the themes "tuned_<parent>": its parent's, its brand, palette field and menu button changed. #}
+{% extends '@CrudTheme.' ~ crud_theme()|replace({'tuned_': ''}) ~ '/components/Panel/Topbar.html.twig' %}
+
+{% block brand %}<span class="tuned-brand">Tuned</span>{% endblock %}
+{% block palette_trigger %}<button class="tuned-palette" type="button">Search</button>{% endblock %}
+{% block menu_toggle %}<button class="tuned-menu" type="button">Menu</button>{% endblock %}

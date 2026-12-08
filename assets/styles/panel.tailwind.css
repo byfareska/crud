@@ -15,3 +15,28 @@
 @import './calendar.css';
 @import '../vendor/tom-select/tom-select.default.css';
 @import './tom-select.tailwind.css';
+
+/* The hint of a keyboard shortcut (Ui:Shortcut): ⌘ on Apple devices (data-platform="apple" on <html>), Ctrl elsewhere. */
+.crud-shortcut-apple { display: none; }
+[data-platform="apple"] .crud-shortcut-apple { display: inline; }
+[data-platform="apple"] .crud-shortcut-other { display: none; }
+/* A row of a list with the focus (byfareska_crud.keyboard "rows"). */
+.crud-list tbody tr[tabindex]:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+/*
+ * The edge of a panel, dragged to change its width (Ui:ResizeHandle, byfareska_crud.resizable): over the edge, inside the
+ * edge of a <dialog> (which shows nothing outside it), or beside the panel in its row (.crud-resize-handle-beside).
+ * Its line in --crud-resize-color; while it is dragged <html> has data-crud-resizing.
+ */
+.crud-resize-handle { position: absolute; inset-block: 0; z-index: 2; width: 9px; cursor: col-resize; touch-action: none; outline: 0; }
+.crud-resize-handle[data-edge="end"] { inset-inline-end: -5px; }
+.crud-resize-handle[data-edge="start"] { inset-inline-start: -5px; }
+dialog .crud-resize-handle[data-edge="end"] { inset-inline-end: 0; }
+dialog .crud-resize-handle[data-edge="start"] { inset-inline-start: 0; }
+.crud-resize-handle.crud-resize-handle-beside { position: sticky; inset: 0 auto auto; height: 100vh; flex: none; margin-inline: -5px -4px; }
+.crud-resize-handle::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 3px; width: 3px; background: var(--crud-resize-color, var(--color-indigo-500)); opacity: 0; transition: opacity .15s; }
+.crud-resize-handle:hover::after, [data-crud-resizing] .crud-resize-handle:active::after { opacity: .7; }
+.crud-resize-handle:focus-visible::after { opacity: 1; }
+[data-crud-resizing] { cursor: col-resize; user-select: none; -webkit-user-select: none; }
+@media (prefers-reduced-motion: reduce) { .crud-resize-handle::after { transition: none; } }
+/* The page under an open dialog or drawer stays where it is, as daisyUI keeps it under its .modal. */
+:root:has(dialog:modal) { overflow: hidden; scrollbar-gutter: stable; }

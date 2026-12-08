@@ -14,10 +14,12 @@ use Byfareska\Crud\Resource\CrudFailure;
 use Byfareska\Crud\Resource\CrudOperation;
 use Byfareska\Crud\Resource\CrudRegistry;
 use Byfareska\Crud\Resource\CrudReturn;
+use Byfareska\Crud\Resource\CurrentListState;
 use Byfareska\Crud\Resource\CrudToast;
 use Byfareska\Crud\Resource\FailureMessage;
 use Byfareska\Crud\Resource\RecordDeletion;
 use Byfareska\Crud\Resource\RecordScreen;
+use Byfareska\Crud\Translation\CrudText;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
@@ -34,7 +36,8 @@ use Symfony\UX\LiveComponent\Attribute\LiveArg;
 
 /**
  * The button of a DeleteAction on a page of the record (the details page, the edit form): asks, deletes the record
- * (RecordDeletion) and goes to the list - or says in a toast why it could not.
+ * (RecordDeletion) and goes to the list, as the record was opened from it (CurrentListState) - or says in a toast why
+ * it could not.
  */
 #[AsLiveComponent('Crud:Delete', template: 'components/Crud/Delete.html.twig')]
 final class CrudDelete implements ScopedComponent
@@ -79,6 +82,7 @@ final class CrudDelete implements ScopedComponent
         private readonly TranslatorInterface $translator,
         private readonly ?ConfirmationInput $confirmation = null,
         private readonly ?RecordActions $actions = null,
+        private readonly ?CurrentListState $list = null,
     ) {
     }
 
@@ -132,7 +136,7 @@ final class CrudDelete implements ScopedComponent
             $this->deletion->delete($crud, $this->id, RecordScreen::Details);
         } catch (CrudFailure $failure) {
             $this->dispatchBrowserEvent('toast:show', [
-                'title' => $this->translator->trans('crud.toast.delete_failed'),
+                'title' => $this->translator->trans('crud.toast.delete_failed', [], CrudText::DOMAIN),
                 'description' => $this->failureMessage->of($failure),
             ]);
 
@@ -148,6 +152,6 @@ final class CrudDelete implements ScopedComponent
             );
         }
 
-        return new RedirectResponse($this->return->afterDelete($crud, $this->id));
+        return new RedirectResponse($this->return->afterDelete($crud, $this->id, $this->list?->get()));
     }
 }

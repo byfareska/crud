@@ -1,10 +1,19 @@
-{# The panel the page is put into is the application's choice: byfareska_crud.scopes.<name>.layout. #}
+{#
+ # The add / edit page of a resource. The panel the page is put into is the application's choice:
+ # byfareska_crud.scopes.<name>.layout.
+ #
+ # A template extending it sets "form_attributes" (more attributes of the form component) and "head_attributes"
+ # (of its title row, Ui:PageHead).
+ #}
 {% extends layout %}
 
 {% block page_title %}{{ crud.key(id is null ? 'new' : 'edit')|trans }} · {{ crud.key('title')|trans }}{% endblock %}
 
 {% block content %}
     {# Crud:Form, or the resource's own form extending it (#[AsCrud] formComponent) - with its title row and the
-       buttons next to it (block form_head), so the save buttons there are part of the form. #}
-    {{ component(crud.formComponent, {resource: crud.name, id: id, tab: app.request.query.get('tab'), with: id is null ? app.request.query.all('with') : [], from: id is null ? app.request.query.get('from') : null}) }}
+       buttons next to it (block form_head), so the save buttons there are part of the form. "form_attributes" are more
+       of its attributes (its props, "card:*"), "head_attributes" those of its title row (as "head:*"). #}
+    {{ component(crud.formComponent, {resource: crud.name, id: id, tab: app.request.query.get('tab'), with: id is null ? app.request.query.all('with') : [], from: id is null ? app.request.query.get('from') : null}
+        |merge((head_attributes ?? {})|reduce((head, value, name) => head|merge({('head:' ~ name): value}), {}))
+        |merge(form_attributes ?? {})) }}
 {% endblock %}

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Byfareska\Crud\Dashboard;
 
+use InvalidArgumentException;
+
 /**
  * Something the user may change about one widget of the dashboard (a period, a second clock...). The panel draws the
  * form of the settings from these; the widget gets the values as its `settings`.
@@ -64,24 +66,45 @@ final readonly class WidgetSetting
      */
     public function withChoices(array $choices): self
     {
-        return new self(
-            $this->name,
-            $this->label,
-            $this->type,
-            $choices,
-            $this->default,
-            $this->translateChoices,
-            $this->placeholder,
-            $this->searchable,
-            // Still named: the choices of all() are those of every dashboard, those of available($board) of one.
-            $this->choicesFrom,
-            personal: $this->personal,
-            maxLength: $this->maxLength,
-            validator: $this->validator,
-            min: $this->min,
-            max: $this->max,
-            step: $this->step,
-        );
+        // Still named (choicesFrom): the choices of all() are those of every dashboard, those of available($board)
+        // of one.
+        return $this->with(choices: $choices);
+    }
+
+    /**
+     * This setting with some of it changed, by the names of the arguments of the constructor - what a
+     * DashboardWidgetExtension changes: `$setting->with(searchable: true, default: 'Europe/Warsaw')`. Whatever is not
+     * named stays as it is.
+     */
+    public function with(mixed ...$changes): self
+    {
+        $current = [
+            'name' => $this->name,
+            'label' => $this->label,
+            'type' => $this->type,
+            'choices' => $this->choices,
+            'default' => $this->default,
+            'translateChoices' => $this->translateChoices,
+            'placeholder' => $this->placeholder,
+            'searchable' => $this->searchable,
+            'choicesFrom' => $this->choicesFrom,
+            'personal' => $this->personal,
+            'maxLength' => $this->maxLength,
+            'validator' => $this->validator,
+            'min' => $this->min,
+            'max' => $this->max,
+            'step' => $this->step,
+        ];
+        $unknown = array_diff(array_keys($changes), array_keys($current));
+        if ($unknown !== []) {
+            throw new InvalidArgumentException(sprintf(
+                'A setting of a widget has no %s to change.',
+                implode(', ', array_map(strval(...), $unknown)),
+            ));
+        }
+
+        // @phpstan-ignore argument.type (named arguments of the constructor, which checks them)
+        return new self(...array_replace($current, $changes));
     }
 
     /**

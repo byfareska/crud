@@ -17,10 +17,12 @@ use Byfareska\Crud\Resource\CrudAccess;
 use Byfareska\Crud\Resource\CrudFailure;
 use Byfareska\Crud\Resource\CrudRegistry;
 use Byfareska\Crud\Resource\CrudReturn;
+use Byfareska\Crud\Resource\CurrentListState;
 use Byfareska\Crud\Resource\FailureMessage;
 use Byfareska\Crud\Resource\OwnRecords;
 use Byfareska\Crud\Resource\RecordScreen;
 use Byfareska\Crud\Routing\LocalUrl;
+use Byfareska\Crud\Translation\CrudText;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -74,6 +76,7 @@ final class CrudRun implements ScopedComponent
         private readonly TranslatorInterface $translator,
         private readonly ?CrudReturn $return = null,
         private readonly ?OwnRecords $ownRecords = null,
+        private readonly ?CurrentListState $list = null,
     ) {
     }
 
@@ -114,7 +117,7 @@ final class CrudRun implements ScopedComponent
             $result = $this->actions->run($crud, $this->action, $this->id, $input, RecordScreen::Details);
         } catch (CrudFailure $failure) {
             $this->dispatchBrowserEvent('toast:show', [
-                'title' => $this->translator->trans('crud.toast.action_failed'),
+                'title' => $this->translator->trans('crud.toast.action_failed', [], CrudText::DOMAIN),
                 'description' => $this->failureMessage->of($failure),
             ]);
 
@@ -126,7 +129,7 @@ final class CrudRun implements ScopedComponent
             // Translated now: the page that shows it is rendered by another request.
             $session->getFlashBag()->add('toast', $result instanceof BulkResult && $result->title !== ''
                 ? $result->title
-                : $this->translator->trans('crud.toast.done'));
+                : $this->translator->trans('crud.toast.done', [], CrudText::DOMAIN));
         }
 
         // Where the action leads, else the page again, with the record as it is now.
@@ -150,7 +153,7 @@ final class CrudRun implements ScopedComponent
             }
         }
 
-        return $this->return?->url($crud, $this->id);
+        return $this->return?->url($crud, $this->id, $this->list?->get());
     }
 
     private function runAction(): RunAction

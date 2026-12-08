@@ -15,11 +15,13 @@
         <meta charset="UTF-8">
         {# The colour theme chosen before (theme controller) - else light or dark as the system is - set before the
            first paint. A theme of yours changes the key it is remembered under (theme_storage_key, as
-           data-theme-storage-key-value of the controller) or gives the script a nonce of a Content Security Policy
-           (theme_script_attributes: ` nonce="{{ csp_nonce('script') }}"`). #}
+           data-theme-storage-key-value of the controller), the theme before any choice (theme_default: "system", or
+           the name of one), gives the script a nonce of a Content Security Policy (theme_script_attributes:
+           ` nonce="{{ csp_nonce('script') }}"`) or more to do before the first paint (theme_script_extra: script run
+           after the theme is set, "theme" its name). #}
         {% set color_themes = crud_color_themes() %}
         {# Defined here, drawn only where they are asked for (block()). #}
-        {% if false %}{% block theme_storage_key %}panel-theme-daisyui{% endblock %}{% block theme_script_attributes %}{% endblock %}{% block theme_dark_schemes %}{{ color_themes.dark|json_encode|raw }}{% endblock %}{% endif %}
+        {% if false %}{% block theme_storage_key %}panel-theme-daisyui{% endblock %}{% block theme_script_attributes %}{% endblock %}{% block theme_default %}system{% endblock %}{% block theme_script_extra %}{% endblock %}{% block theme_dark_schemes %}{{ color_themes.dark|json_encode|raw }}{% endblock %}{% endif %}
         {% block theme_script %}
         <script{{ block('theme_script_attributes') }}>
             (function () {
@@ -27,12 +29,27 @@
                 try { theme = localStorage.getItem({{ block('theme_storage_key')|trim|json_encode|raw }}); } catch (e) {}
                 // A theme no longer offered (byfareska_crud.color_themes) is forgotten: light or dark as the system is.
                 if ({{ color_themes.names|json_encode|raw }}.indexOf(theme) < 0) {
-                    theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                    theme = {% if block('theme_default')|trim == 'system' %}window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'{% else %}{{ block('theme_default')|trim|json_encode|raw }}{% endif %};
                 }
                 document.documentElement.setAttribute('data-theme', theme);
                 var dark = {{ block('theme_dark_schemes')|trim|raw }}.indexOf(theme) >= 0 ? 'dark' : 'light';
                 document.documentElement.setAttribute('data-color-scheme', dark);
                 document.documentElement.style.colorScheme = dark;
+                // An Apple device: Ui:Shortcut shows ⌘ there, else Ctrl.
+                var platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+                if (/mac|iphone|ipad|ipod/i.test(platform)) { document.documentElement.setAttribute('data-platform', 'apple'); }
+{% if crud_resizable() is not empty %}
+                // The widths of the panels dragged before (resize controller, byfareska_crud.resizable): --crud-width-<name>.
+                try {
+                    var widths = JSON.parse(localStorage.getItem('panel-widths')) || {};
+                    {{ crud_resizable()|json_encode|raw }}.forEach(function (name) {
+                        if (widths[name] > 0) { document.documentElement.style.setProperty('--crud-width-' + name, Math.round(widths[name]) + 'px'); }
+                    });
+                } catch (e) {}
+{% endif %}
+{% if block('theme_script_extra')|trim is not empty %}
+                {{ block('theme_script_extra') }}
+{% endif %}
             })();
         </script>
         {% endblock %}
@@ -41,8 +58,9 @@
         <title>{% block title %}{{ panel_brand() }}{% endblock %}</title>
         {% block assets %}{{ include('@CrudTheme/panel/_assets.html.twig') }}{% endblock %}
     </head>
-    {# data-scope: the panel of the page, for the command palette (kept across Turbo visits) - in any layout extending this one. #}
-    <body class="{% block body_class %}min-h-full bg-base-200 text-base-content antialiased{% endblock %}" data-scope="{{ panel_scope().name }}">
+    {# data-scope: the panel of the page, for the command palette (kept across Turbo visits) - in any layout extending this one;
+       the focus-zones controller while byfareska_crud.keyboard "zones" is on (Ctrl + ← / → between the parts of the page). #}
+    <body class="{% block body_class %}min-h-full bg-base-200 text-base-content antialiased{% endblock %}" data-scope="{{ panel_scope().name }}"{% if crud_keyboard('zones') %} data-controller="focus-zones"{% endif %}>
         {% block body %}{% endblock %}
     </body>
 </html>

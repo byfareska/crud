@@ -8,6 +8,7 @@ use Byfareska\Crud\Resource\CrudFailure;
 use Byfareska\Crud\Resource\CrudOperation;
 use Byfareska\Crud\Resource\RecordDeletion;
 use Byfareska\Crud\Resource\RecordScreen;
+use Byfareska\Crud\Translation\CrudText;
 use InvalidArgumentException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -36,12 +37,13 @@ final readonly class BulkDeleteActionHandler implements BulkActionHandler
             attributes: [
                 'type' => 'button',
                 'data-controller' => 'confirm',
-                'data-confirm-message-value' => $this->translator->trans(
+                'data-confirm-message-value' => CrudText::translate(
+                    $this->translator,
                     $action->message,
                     ['count' => $selection->count],
                 ),
-                'data-confirm-hint-value' => $this->translator->trans($action->hint),
-                'data-confirm-accept-value' => $this->translator->trans('crud.action.delete'),
+                'data-confirm-hint-value' => CrudText::translate($this->translator, $action->hint),
+                'data-confirm-accept-value' => $this->translator->trans('crud.action.delete', [], CrudText::DOMAIN),
                 ...$action->input?->attributes($this->translator) ?? [],
                 'data-action' => 'confirm#ask live#action',
                 'data-live-action-param' => 'bulk',
@@ -65,13 +67,14 @@ final readonly class BulkDeleteActionHandler implements BulkActionHandler
             }
         }
 
-        $title = $this->translator->trans('crud.toast.bulk_deleted', ['count' => $deleted]);
+        $title = $this->translator->trans('crud.toast.bulk_deleted', ['count' => $deleted], CrudText::DOMAIN);
 
         return new BulkResult(
-            $failures === [] ? $title : $this->translator->trans('crud.toast.delete_failed'),
+            $failures === [] ? $title : $this->translator->trans('crud.toast.delete_failed', [], CrudText::DOMAIN),
             $failures === [] ? null : $title . ' · ' . $this->translator->trans(
                 'crud.toast.bulk_delete_failed',
                 ['count' => count($failures)],
+                CrudText::DOMAIN,
             ),
         );
     }

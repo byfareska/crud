@@ -183,6 +183,8 @@ final class FileTemplatesTest extends TestCase
         self::assertStringContainsString('data-action="file-library#toggle"', $html);
         self::assertStringContainsString('data-live-action-param="remove"', $html);
         self::assertStringContainsString('data-model="debounce(300)|search"', $html);
+        // Faded while it loads, as the theme fades what loads.
+        self::assertStringContainsString('data-loading="addClass(opacity-50) addAttribute(data-crud-loading)"', $html);
     }
 
     private function twig(string $theme): Environment
@@ -204,6 +206,11 @@ final class FileTemplatesTest extends TestCase
             'crud_icon',
             static fn (string $name): string => '<i class="bi bi-' . $name . '"></i>',
             ['is_safe' => ['html']],
+        ));
+        // What PanelExtension::loading() gives for the classes of every theme of the bundle.
+        $twig->addFunction(new TwigFunction(
+            'crud_loading',
+            static fn (): string => 'addClass(opacity-50) addAttribute(data-crud-loading)',
         ));
 
         return $twig;

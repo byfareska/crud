@@ -12,12 +12,16 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * The widgets of every DashboardWidgetSource (#[AsDashboardWidget] among them), those the one acting may have, but
- * for those byfareska_crud.dashboard.disabled_widgets takes out and those a DashboardWidgetFilter leaves out for the
- * request. Read once a request (a widget may depend on who is asking: the next request is read anew - reset()).
+ * The widgets of every DashboardWidgetSource (#[AsDashboardWidget] among them), as the DashboardWidgetExtensions change
+ * them, those the one acting may have, but for those byfareska_crud.dashboard.disabled_widgets takes out and those a
+ * DashboardWidgetFilter leaves out for the request. Read once a request (a widget may depend on who is asking: the
+ * next request is read anew - reset()).
  */
 final class DashboardWidgets implements ResetInterface
 {
+    /** @var array<string, DashboardWidget>|null by key, as declared and extended, without the choices */
+    private ?array $declared = null;
+
     /** @var list<DashboardWidget>|null */
     private ?array $all = null;
 
@@ -28,6 +32,7 @@ final class DashboardWidgets implements ResetInterface
      * @param iterable<DashboardWidgetSource> $sources
      * @param list<string> $disabled keys of the widgets left out
      * @param iterable<DashboardWidgetFilter> $filters
+     * @param iterable<DashboardWidgetExtension> $extensions
      */
     public function __construct(
         #[AutowireIterator(DashboardWidgetSource::TAG)]
@@ -38,6 +43,8 @@ final class DashboardWidgets implements ResetInterface
         private readonly array $disabled = [],
         #[AutowireIterator(DashboardWidgetFilter::TAG)]
         private readonly iterable $filters = [],
+        #[AutowireIterator(DashboardWidgetExtension::TAG)]
+        private readonly iterable $extensions = [],
     ) {
     }
 
@@ -81,20 +88,27 @@ final class DashboardWidgets implements ResetInterface
         }
 
         $widgets = [];
-        foreach ($this->sources as $source) {
-            foreach ($source->widgets() as $widget) {
-                if (!in_array($widget->key, $this->disabled, true)) {
-                    $widgets[] = $this->withChoices($widget, null);
-                }
-            }
+        foreach ($this->declared() as $widget) {
+            $widgets[] = $this->withChoices($widget, null);
         }
         usort($widgets, static fn (DashboardWidget $a, DashboardWidget $b): int => $a->priority <=> $b->priority);
 
         return $this->all = $widgets;
     }
 
+    /**
+     * The widget of that key as declared and extended, whoever may have it and whatever dashboard it is on, its
+     * choices not filled in: what a widget's own component reads of itself (DashboardWidgetDefinition) - its tone, its
+     * accent. Null when no source declares it or it is disabled.
+     */
+    public function definition(string $key): ?DashboardWidget
+    {
+        return $this->declared()[$key] ?? null;
+    }
+
     public function reset(): void
     {
+        $this->declared = null;
         $this->all = null;
         $this->available = [];
     }
@@ -102,6 +116,34 @@ final class DashboardWidgets implements ResetInterface
     public function find(string $key, string $board): ?DashboardWidget
     {
         return $this->available($board)[$key] ?? null;
+    }
+
+    /**
+     * The widgets of the sources not disabled, as the extensions change them, by key.
+     *
+     * @return array<string, DashboardWidget>
+     */
+    private function declared(): array
+    {
+        if ($this->declared !== null) {
+            return $this->declared;
+        }
+
+        $extensions = [...$this->extensions];
+        $widgets = [];
+        foreach ($this->sources as $source) {
+            foreach ($source->widgets() as $widget) {
+                if (in_array($widget->key, $this->disabled, true)) {
+                    continue;
+                }
+                foreach ($extensions as $extension) {
+                    $widget = $extension->extend($widget);
+                }
+                $widgets[$widget->key] = $widget;
+            }
+        }
+
+        return $this->declared = $widgets;
     }
 
     /**

@@ -12,6 +12,7 @@ use Byfareska\Crud\Files\FileLibraries;
 use Byfareska\Crud\Files\FileReference;
 use Byfareska\Crud\Files\FileReferenceSigner;
 use Byfareska\Crud\Files\UploadProfile;
+use Byfareska\Crud\Translation\CrudText;
 use Symfony\Component\Form\DataTransformerInterface;
 use Symfony\Component\Form\Exception\TransformationFailedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -197,7 +198,7 @@ final class FileFieldTransformer implements DataTransformerInterface
      */
     private function refused(string $key, array $parameters = []): TransformationFailedException
     {
-        $message = $this->translator->trans($key, $parameters);
+        $message = CrudText::translate($this->translator, $key, $parameters);
         $failure = new TransformationFailedException($message);
         // Shown as it is: translated here, in the domain of the panel.
         $failure->setInvalidMessage($message);

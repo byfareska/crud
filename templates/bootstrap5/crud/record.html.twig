@@ -6,7 +6,8 @@
  # read one).
  #
  # Set "heading" in the template that extends it to name the page ("History"): the name of the record goes next to it.
- # "meta" changes what goes next to the heading; the block "record_actions" the buttons.
+ # "meta" changes what goes next to the heading; the block "record_actions" the buttons, "head_attributes" are attributes
+ # of the title row (Ui:PageHead).
  #}
 {% extends layout ?? panel_scope().layout %}
 
@@ -29,7 +30,7 @@
 {% block content %}
     {# Rendered here, not inside the component: a block of this template is one the template extending it may change. #}
     {% set record_actions %}{{ block('record_actions') }}{% endset %}
-    <twig:Ui:PageHead :title="heading" :meta="meta" :icon="crud.icon" :breadcrumbs="crud.own ? [] : [{label: crud.key('title')|trans, href: crud_return_url(crud)}]">
+    <twig:Ui:PageHead :title="heading" :meta="meta" :icon="crud.icon" :breadcrumbs="crud.own ? [] : [{label: crud.key('title')|trans, href: crud_return_url(crud)}]" {{ ...(head_attributes ?? {}) }}>
         <twig:block name="actions">{{ record_actions }}</twig:block>
     </twig:Ui:PageHead>
 
@@ -40,8 +41,8 @@
    the list. #}
 {% block record_actions %}
     {% if crud.can(operation.Read) and (id is not null or crud.own) %}
-        <a class="btn btn-sm btn-outline-secondary" href="{{ path(crud.route('show'), crud.recordParameters(id)) }}" autofocus>{{ crud_icon('arrow-left', 'me-1') }} {{ 'crud.action.details'|trans }}</a>
+        <a class="{{ crud_class('button.secondary') }}" href="{{ path(crud.route('show'), crud.recordParameters(id, crud_return_query())) }}" autofocus{{ crud_attrs(crud_hotkey('back')) }}>{{ crud_icon('arrow-left', 'me-1') }} {{ 'crud.action.details'|trans({}, 'byfareska_crud') }}{{ crud_shortcut('back') }}</a>
     {% elseif not crud.own %}
-        <a class="btn btn-sm btn-outline-secondary" href="{{ crud_return_url(crud, id) }}" autofocus>{{ crud_icon('arrow-left', 'me-1') }} {{ 'crud.action.list'|trans }}</a>
+        <a class="{{ crud_class('button.secondary') }}" href="{{ crud_return_url(crud, id) }}" autofocus{{ crud_attrs(crud_hotkey('back')) }}>{{ crud_icon('arrow-left', 'me-1') }} {{ 'crud.action.list'|trans({}, 'byfareska_crud') }}{{ crud_shortcut('back') }}</a>
     {% endif %}
 {% endblock %}

@@ -13,10 +13,15 @@ import FileLibrary from './controllers/file_library_controller.js';
 import FiltersPanel from './controllers/filters_panel_controller.js';
 import Flash from './controllers/flash_controller.js';
 import FocusFirst from './controllers/focus_first_controller.js';
+import FocusZones from './controllers/focus_zones_controller.js';
+import Hotkey from './controllers/hotkey_controller.js';
 import Indeterminate from './controllers/indeterminate_controller.js';
 import LiveSet from './controllers/live_set_controller.js';
 import RichText from './controllers/rich_text_controller.js';
 import Overlay from './controllers/overlay_controller.js';
+import Resize from './controllers/resize_controller.js';
+import ReturnLink from './controllers/return_link_controller.js';
+import RowKeys from './controllers/row_keys_controller.js';
 import ScrollTo from './controllers/scroll_to_controller.js';
 import ShowIf from './controllers/show_if_controller.js';
 import Tabs from './controllers/tabs_controller.js';
@@ -32,6 +37,9 @@ export { uploadFile, pickFiles } from './lib/files.js';
 // Editors of the fields of rich text by name: registerRichTextEditor('tinymce', tinymceEditor(tinymce)) - see
 // lib/rich_text.js and editors/tinymce.js.
 export { registerRichTextEditor, richTextEditor } from './lib/rich_text.js';
+// The keyboard layer (byfareska_crud.keyboard) for controllers of the application: shortcuts as the bundle writes them
+// ("mod+s"), whether a key is typed into a field, whether the keys of the page reach an element - see lib/keyboard.js.
+export { FIELD, parseKeys, matchKeys, reachable } from './lib/keyboard.js';
 // Functions of charts by name: "formatter(currency)" in the description of a chart - see lib/chart_formatters.js.
 export { registerChartFormatter } from './lib/chart_formatters.js';
 
@@ -53,10 +61,15 @@ export const controllers = {
     'filters-panel': FiltersPanel,
     'flash': Flash,
     'focus-first': FocusFirst,
+    'focus-zones': FocusZones,
+    'hotkey': Hotkey,
     'indeterminate': Indeterminate,
     'live-set': LiveSet,
     'overlay': Overlay,
+    'resize': Resize,
+    'return-link': ReturnLink,
     'rich-text': RichText,
+    'row-keys': RowKeys,
     'scroll-to': ScrollTo,
     'show-if': ShowIf,
     'tabs': Tabs,

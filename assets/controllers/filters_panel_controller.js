@@ -24,16 +24,23 @@ export default class extends Controller {
     static classes = ['open', 'closed'];
 
     async connect() {
+        const connection = (this.connection = {});
         this.synced = () => this.sync();
         const root = this.element.closest('[data-controller~="live"]');
         if (!root) {
             return;
         }
-        this.component = await getComponent(root);
+        const component = await getComponent(root);
+        // Gone while it was looked for: the next connect() listens to it, so its listener is not added twice.
+        if (this.connection !== connection) {
+            return;
+        }
+        this.component = component;
         this.component.on('render:finished', this.synced);
     }
 
     disconnect() {
+        this.connection = null;
         this.component?.off('render:finished', this.synced);
     }
 

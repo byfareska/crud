@@ -1,10 +1,12 @@
 {# The clock: one face per zone (the user's own, then the second city). The hands are turned by the clock controller. #}
 {# Inside the card, `this` is the card (Ui:Widget): what the clock knows is taken out before. #}
+{# Its accent, tone and appearance are those of its definition (byfareska_crud.dashboard.widgets, DashboardWidgetExtension). #}
+{% set accent = this.accent %}
 {% set zones = this.zones %}
 {% set analog = this.analog %}
 {% set numerals = this.numerals %}
 <div {{ attributes.defaults({class: 'h-full'}) }}>
-    <twig:Ui:Widget :title="'panel.widget.clock.title'|trans" icon="clock" accent="#f97316" :tone="this.tone">
+    <twig:Ui:Widget :title="'panel.widget.clock.title'|trans({}, 'byfareska_crud')" icon="clock" :accent="accent" :tone="this.tone" :appearance="this.appearance">
         <div class="flex min-h-0 flex-1 items-center justify-around gap-3" data-controller="clock" data-clock-locale-value="{{ app.locale }}">
             {% for zone in zones %}
                 <div class="grid h-full min-w-0 grid-rows-[minmax(0,1fr)_auto] items-center justify-items-center gap-1" data-clock-target="face" data-zone="{{ zone.zone }}">
@@ -20,8 +22,8 @@
                             {% endfor %}
                             <line data-hand="hour" x1="50" y1="54" x2="50" y2="27" stroke-width="3.6" />
                             <line data-hand="minute" x1="50" y1="56" x2="50" y2="14" stroke-width="2.4" />
-                            <line data-hand="second" x1="50" y1="60" x2="50" y2="10" stroke-width="1" stroke="#f97316" />
-                            <circle cx="50" cy="50" r="2.4" fill="#f97316" stroke="none" />
+                            <line data-hand="second" x1="50" y1="60" x2="50" y2="10" stroke-width="1" style="stroke: var(--crud-widget-accent, {{ accent }})" />
+                            <circle cx="50" cy="50" r="2.4" stroke="none" style="fill: var(--crud-widget-accent, {{ accent }})" />
                         </svg>
                     {% else %}
                         <div class="text-center">

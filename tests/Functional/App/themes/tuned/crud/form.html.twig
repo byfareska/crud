@@ -1,0 +1,5 @@
+{# The add / edit page of the themes "tuned_<parent>": its parent's, with attributes for the form and its head. #}
+{% extends '@CrudTheme.' ~ crud_theme()|replace({'tuned_': ''}) ~ '/crud/form.html.twig' %}
+
+{% set form_attributes = {'card:data-zone': 'fields'} %}
+{% set head_attributes = {'data-focus-zone': 'form-head', breadcrumbs: false} %}

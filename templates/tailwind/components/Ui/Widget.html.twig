@@ -1,13 +1,15 @@
 {#
     A card of the dashboard: a head with the widget's icon (in its accent) and title, the content filling the rest.
     href / link: the way to the page behind the widget, in its corner. titleHref / titleLink: the title itself a link,
-    opened in a new tab. tone: a hint of the theme the widget would like ("day", "night"...); this theme draws all
-    cards alike.
+    opened in a new tab. accent: a CSS colour of the icon, unless a stylesheet sets --crud-widget-accent (on the card or
+    around it). tone: a hint of the theme the widget would like ("day", "night"...); appearance: how its user chose it
+    to be drawn ("glass"...) - this theme draws all cards alike and only writes them on the card, data-tone and
+    data-appearance.
 #}
-{% props title, icon, accent = '#8b5cf6', href = null, link = null, titleHref = null, titleLink = null, tone = null %}
-<article {{ attributes.defaults({class: 'flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs dark:border-white/10 dark:bg-gray-900'}) }}>
+{% props title, icon, accent = '#8b5cf6', href = null, link = null, titleHref = null, titleLink = null, tone = null, appearance = null %}
+<article {{ attributes.defaults({class: 'flex h-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs dark:border-white/10 dark:bg-gray-900 crud-widget', 'data-tone': tone, 'data-appearance': appearance}|filter(value => value is not null)) }}>
     <header class="flex items-center gap-2 px-4 pt-3">
-        {{ crud_icon(icon, '', {style: 'color: ' ~ (accent)}) }}
+        {{ crud_icon(icon, '', {style: 'color: var(--crud-widget-accent, ' ~ accent ~ ')'}) }}
         <h2 class="min-w-0 flex-1 truncate text-sm font-semibold">
             {%- if titleHref -%}
                 <a class="hover:underline" href="{{ titleHref }}" target="_blank" rel="noopener noreferrer" title="{{ titleLink }}">{{ title }}</a>

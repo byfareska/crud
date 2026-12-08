@@ -53,10 +53,82 @@ users of every panel can add it to their dashboards, and its live requests are a
 `panel.quick_actions`). A `DashboardWidgetSource` yields widgets known only at run time (one per record, say). A
 `DashboardWidgetFilter` hides widgets for a request (per tenant, behind a feature flag).
 
+### Changing a widget
+
+`dashboard.widgets` changes what a widget of `#[AsDashboardWidget]` was declared with, the bundle's own included, by
+its key. What it does not name stays as declared:
+
+```yaml
+byfareska_crud:
+    dashboard:
+        widgets:
+            panel.clock:
+                accent: 'var(--app-orange)'   # any CSS colour
+                tone: ~                       # no tone
+                settings:
+                    zone: { default: Europe/Warsaw }   # the second city, until a user chooses one
+            panel.note: { default: true, priority: 30, tone: sky }
+```
+
+| Of a widget | Of a setting (`settings.<name>`) |
+| --- | --- |
+| `title`, `description`, `icon`, `accent`, `category`, `tone`, `role`, `default`, `priority`, `boards` | `label`, `default`, `searchable`, `placeholder`, `personal`, `choices_from`, `max_length`, `min`, `max`, `step` |
+
+The container refuses to build, and says why, when a key is no widget's, a setting is not one of the widget, or a
+default is not a value of the setting (not one of its choices, a number out of its bounds...). Choices a service gives
+(`choices_from`) are known only when a page is drawn: of those, only whether the default is one value or a list.
+
+A **`DashboardWidgetExtension`** (autoconfigured) changes the widgets in code, those of every `DashboardWidgetSource`
+too, and what depends on more than configuration: it gets each widget as declared and configured, and returns it
+changed with `with()` and `withSetting()`. The extensions run in the priority of their tag, before the filters:
+
+```php
+final readonly class GlassyWidgets implements DashboardWidgetExtension
+{
+    public function extend(DashboardWidget $widget): DashboardWidget
+    {
+        // Every widget with a tone may be drawn as glass: the setting "appearance" (Ui:Widget's prop).
+        return $widget->tone === null ? $widget : $widget->withSettings([...$widget->settings, new WidgetSetting(
+            DashboardWidget::APPEARANCE,
+            'app.widget.appearance',
+            choices: ['bleed' => 'app.appearance.bleed', 'glass' => 'app.appearance.glass'],
+            default: 'bleed',
+        )]);
+    }
+}
+```
+
+`$widget->withSetting('zone', searchable: true)` changes one setting, `WidgetSetting::with()` one setting of your
+own; whatever they don't name stays.
+
+### How a widget is drawn
+
+A widget's card is `Ui:Widget`: its `title`, `icon` and `accent`, and `tone` and `appearance`, hints for a theme. The
+bundle's themes draw every card alike: they only write `data-tone` and `data-appearance` on it. The icon takes the
+accent unless a stylesheet sets `--crud-widget-accent` on the card or around it; each widget on the grid has
+`data-widget="<key>"`:
+
+```css
+.grid-stack-item[data-widget="panel.clock"] { --crud-widget-accent: var(--app-orange); }
+.crud-widget[data-tone="yellow"] { --crud-widget-accent: #ca8a04; }
+```
+
+The bundle's widgets take their accent, tone and appearance from their definition, as configured and extended. A
+component of yours does the same with `DashboardWidgetDefinition`, beside `DashboardWidgetProps`: `this.widget`
+(the definition of its first `#[AsDashboardWidget]`), `this.accent`, `this.tone`, and `this.appearance`, the value
+of its setting `appearance`:
+
+```twig
+<twig:Ui:Widget :title="'app.widget.catalog.title'|trans" :icon="this.widget.icon" :accent="this.accent"
+    :tone="this.tone" :appearance="this.appearance">…</twig:Ui:Widget>
+```
+
+The clock's tone is `day` or `night` by the hour of the user as long as it is the declared `day`.
+
 ### Settings
 
 ```php
-settings: [new WidgetSetting('zone', WidgetSettingType::Choice, choicesFrom: 'panel.timezones')],
+settings: [new WidgetSetting('zone', 'app.widget.setting.zone', choicesFrom: 'panel.timezones', searchable: true)],
 ```
 
 | Setting type | Value |
@@ -71,6 +143,8 @@ settings: [new WidgetSetting('zone', WidgetSettingType::Choice, choicesFrom: 'pa
 Whatever the browser sends, the widget receives a value of the right type or the default.
 
 - `validator: FeedUrl::class` checks a value further with a `WidgetSettingValidator` service.
+- `searchable: true` makes a choice a field to type in, its choices filtered (with `symfony/ux-autocomplete`; a plain
+  list without). The zone of the bundle's clock is one; `dashboard.widgets` makes a choice of another widget one.
 - `BoardWidgetChoices` provides choices that depend on the board.
 - `personal: true` keeps a setting out of shared layouts (the text of a note, for example).
 
@@ -95,6 +169,41 @@ Whatever the browser sends, the widget receives a value of the right type or the
 The SQL comes from a `DayBucket` for the database platform (PostgreSQL, MySQL/MariaDB and SQLite are built in).
 Another database needs one `PlatformDayBucket` class. Dates are stored in `chart.stored_timezone` and shown in the
 `ChartTimezone` zone.
+
+### Time zone
+
+The periods of the charts and the dates of the translations ([texts.md](texts.md#dates)) are in the zone of
+`ChartTimezone`: by default `byfareska_crud.timezone`, else the zone of Twig (`twig.date.timezone`, the zone of PHP
+until set) - the same for everybody, and where nobody is signed in: a worker, a command, an e-mail.
+
+```yaml
+byfareska_crud:
+    timezone: Europe/Warsaw   # '%env(APP_TIMEZONE)%' works
+```
+
+For the zone of the one signed in (their profile), alias `ChartTimezone` to a class of yours and fall back to the
+bundle's `ConfiguredChartTimezone` when there is nobody:
+
+```php
+#[AsAlias(ChartTimezone::class)]
+final readonly class UserTimezone implements ChartTimezone
+{
+    public function __construct(private Security $security, private ConfiguredChartTimezone $default) {}
+
+    public function zone(): DateTimeZone
+    {
+        $user = $this->security->getUser();
+
+        return $user instanceof User && $user->timezone !== null
+            ? new DateTimeZone($user->timezone)
+            : $this->default->zone();
+    }
+}
+```
+
+A message handled by a worker on behalf of somebody (an export they asked for) has nobody signed in: to show their
+zone there, the class of yours reads it from what the message carried (a service the handler sets), not from
+`Security`.
 
 JavaScript functions can't be written in JSON. Name them on the server and register them in the browser:
 

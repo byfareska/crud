@@ -44,6 +44,8 @@ final readonly class Scopes
         private CurrentCrud $currentCrud,
         #[AutowireIterator(ScopeExtension::TAG)]
         private iterable $extensions = [],
+        #[Autowire(param: 'byfareska_crud.default_scope')]
+        private ?string $defaultScope = null,
     ) {
     }
 
@@ -168,14 +170,18 @@ final readonly class Scopes
 
     /**
      * The scope of the page being shown (of the main request): its route default "_scope", else the scope of the
-     * resource the page is of (a page of the application's with #[MapCrud]), else the first one configured, else the
+     * resource the page is of (a page of the application's with #[MapCrud]), else - no page of a panel: a worker, a
+     * command, an e-mail, a page of the site - byfareska_crud.default_scope, else the first one configured, else the
      * default of #[AsCrud].
      */
     public function current(): Scope
     {
         $name = $this->requestStack->getMainRequest()?->attributes->get(Scope::ATTRIBUTE);
         if (!is_string($name) || $name === '') {
-            $name = $this->currentCrud->get()?->crud->scope ?? array_key_first($this->scopes) ?? AsCrud::DEFAULT_SCOPE;
+            $name = $this->currentCrud->get()?->crud->scope
+                ?? $this->defaultScope
+                ?? array_key_first($this->scopes)
+                ?? AsCrud::DEFAULT_SCOPE;
         }
 
         return $this->get($name);

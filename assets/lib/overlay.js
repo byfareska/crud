@@ -15,7 +15,8 @@
  * Either way the element tells what happens to it with the events overlay:show, overlay:shown and overlay:hidden
  * (they bubble, like Bootstrap's), and overlay:hide before it is closed: that one can be cancelled
  * (event.preventDefault() - a form with unsaved changes), and the element then stays open. Bootstrap's own ways of
- * closing (Esc, the backdrop, data-bs-dismiss) ask too, and so do Esc and a click outside a <dialog>.
+ * closing (Esc, the backdrop, data-bs-dismiss) ask too, and so do Esc and a click outside a <dialog>. A Bootstrap
+ * drawer closes on Esc wherever the focus is, as a <dialog> does.
  *
  * Another kind of dialog or drawer (of a library of the application's) is plugged in with an adapter, asked before
  * the built-in ones:
@@ -33,8 +34,14 @@
 let bootstrap = null;
 const adapters = [];
 
+// A drawer of Bootstrap: .offcanvas, or .offcanvas-md and the like - a drawer only below that width (the menu of the
+// bootstrap5 theme), a part of the page above it, where it is never open (Bootstrap closes it when the window widens).
+const DRAWERS = ['', '-sm', '-md', '-lg', '-xl', '-xxl'].map((size) => `.offcanvas${size}`);
+const DRAWER = DRAWERS.join(', ');
+const OPEN_DRAWER = DRAWERS.map((drawer) => `${drawer}.show`).join(', ');
+
 // What is open now: a dialog, a drawer or a menu.
-export const OPEN = '.modal.show, .offcanvas.show, .dropdown-menu.show, dialog[open], details[data-dropdown][open]';
+export const OPEN = `.modal.show, ${OPEN_DRAWER}, .dropdown-menu.show, dialog[open], details[data-dropdown][open]`;
 // What is a dialog or a drawer, open or not: the keys of the page do not reach into a closed one.
 export const OVERLAY = '.modal, .offcanvas, dialog';
 
@@ -55,6 +62,41 @@ export function useBootstrap({ Modal, Offcanvas, Dropdown }) {
             }
         });
     }
+    window.addEventListener('keydown', closeDrawerOnEscape, true);
+    keepScrollUnderDrawers();
+}
+
+// Bootstrap closes a drawer on Esc only while the focus is inside it: not while it is still sliding in, nor after a
+// re-render took away what had the focus. Esc anywhere closes the drawer, while nothing else is open (a dialog over it,
+// a menu). Heard before anybody else (capture), so a dialog that closes itself
+// on this Esc is still seen as open; with the focus inside, Bootstrap's own does it - it is asked (overlay:hide) once.
+function closeDrawerOnEscape(event) {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) {
+        return;
+    }
+    const open = [...document.querySelectorAll(OPEN)];
+    const drawer = open.length === 1 && open[0].matches(DRAWER) ? open[0] : null;
+    if (drawer && !drawer.contains(event.target) && drawer.dataset.bsKeyboard !== 'false') {
+        closeOverlay(drawer);
+    }
+}
+
+// iOS Safari scrolls the page under a drawer once Bootstrap puts the focus on the opened drawer: the page goes back to
+// where it was, and the focus off the drawer it was put on (Esc still closes it, above). Elsewhere nothing moves.
+function keepScrollUnderDrawers() {
+    let scrollY = null;
+    document.addEventListener('show.bs.offcanvas', () => {
+        scrollY = window.scrollY;
+    });
+    document.addEventListener('shown.bs.offcanvas', (event) => {
+        if (scrollY !== null && window.scrollY !== scrollY) {
+            window.scrollTo({ top: scrollY, behavior: 'instant' });
+            if (document.activeElement === event.target) {
+                event.target.blur();
+            }
+        }
+        scrollY = null;
+    });
 }
 
 // The first adapter whose matches() says yes drives the element; the last one registered is asked first.
@@ -254,7 +296,7 @@ if (typeof document !== 'undefined') {
         for (const details of document.querySelectorAll('details[data-dropdown][open]')) {
             details.open = false;
         }
-        for (const element of document.querySelectorAll('.modal.show, .offcanvas.show')) {
+        for (const element of document.querySelectorAll(`.modal.show, ${OPEN_DRAWER}`)) {
             component(element)?.getInstance(element)?.dispose();
             element.classList.remove('show', 'showing', 'hiding');
             element.removeAttribute('aria-modal');

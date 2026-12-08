@@ -1,0 +1,12 @@
+{# The dashboard of the themes "tuned_<parent>": its parent's, with buttons of a widget and an empty board of its own. #}
+{% extends '@CrudTheme.' ~ crud_theme()|replace({'tuned_': ''}) ~ '/panel/dashboard.html.twig' %}
+
+{% block dashboard_item_controls %}
+    <div class="tuned-controls" data-dashboard-edit hidden>
+        <button type="button" data-action="dashboard-grid#remove" data-id="{{ placement.id }}" data-dashboard-remove aria-label="{{ title }}">−</button>
+    </div>
+{% endblock %}
+
+{% block dashboard_empty %}
+    {% if dashboard.placements is empty %}<p class="tuned-empty">Nothing yet</p>{% endif %}
+{% endblock %}

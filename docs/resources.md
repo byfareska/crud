@@ -65,6 +65,22 @@ actions keep to the records they match, whatever id the browser sends. The list 
 `?size=`, `?sort=`, `?preview=`); `inUrl: false` keeps it out. `ListDefaults` sets the initial filters and order, and
 `ListStateChanged` is dispatched when the user changes them.
 
+#### Back to the list as it was left
+
+The links from a list to its records (the first cell, the actions of a row and of the preview, "new" and the pages of
+the resource) carry the list as it is in `?return=` - its page, size, order and filters, also after they changed
+without a page load. The pages of the record carry it on (details → edit → details, "save and keep editing"), and
+their way back - the "back" button (Esc), the page after "save and back" and after a delete - is that list again.
+`return` holds only the query of the list (`page=2&filters[query]=jan&sort=-name`), never an address: the address is
+always the list of the resource (or the one it is listed in, `CrudListedIn`, with its filter set to the record), made
+by the router. Anything else there (another parameter, an address, `//`, an array, over 2048 characters) is ignored
+and the way back is the list from its start, as without it. A list that keeps its state to itself (`inUrl: false`,
+`urlPrefix`) gives its links none.
+
+In a template of yours, `crud_return_query()` is what a link to a page of a record adds to its parameters
+(`path(crud.route('show'), crud.recordParameters(id, crud_return_query()))`), and `crud_return_url(crud, id)` the way
+back. A `CrudReturn` of yours gets the list as a `ListState` (see [extending.md](extending.md)).
+
 ## Details and forms
 
 - `details: [...]`: what the details page and the drawer show. Default: every property except secret-looking names.
@@ -146,6 +162,10 @@ Every record gets details, edit and delete. Add more with `actions:`:
   too, and it is not offered to a user whose `roles` (or a `refusing()`) take `update` away. Give `update: false` to
   an action people who may not edit may do.
 - `tone: ActionTone::Info` colours it.
+- With `byfareska_crud.keyboard` enabled it has the key of its name in `keyboard.actions` (`details: d`, `edit: e`,
+  `delete: delete`; `archive: a` for yours), pressed on its row of a list or on the pages of the record. A
+  `RecordActionHandler` of yours may give its button one of its own: `new ActionButton(..., key: 'p')`. See
+  [configuration.md](configuration.md#keyboard-keyboard).
 - Its label is `crud.<resource>.action.<name>`.
 - The values of `fieldParameters`, like the ids of records, are record data that goes into URLs. The router encodes
   `?`, `#` and `..`, but not `/`, and in production (`strict_requirements: null`) it doesn't check requirements: a
@@ -174,7 +194,9 @@ resource is for (give the `BulkDeleteAction` a `role` to restrict it).
 
 When the user selects a whole page, they're offered "select all N matching". The action then receives a
 `BulkSelection` with `allMatching`, `count`, lazily-read `ids`, `each()` for streaming, and the list's `filters` and
-`sort`, so a queued job can read the same records again with `CrudListQuery`.
+`sort`, so a queued job can read the same records again with `CrudListQuery` - with the `parameters` of the page
+(`PageParameters::within()`), the `actor` who chose them and their `locale` (`LocaleSwitcher::runWithLocale()`, see
+[texts.md](texts.md#outside-of-a-request)).
 
 A bulk action of your own is a `BulkAction` plus its `BulkActionHandler` (`button()`, `run()` → `BulkResult`).
 

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Byfareska\Crud\CommandPalette;
 
 use Byfareska\Crud\Panel\Scopes;
+use Byfareska\Crud\Translation\CrudText;
+use Byfareska\Crud\Translation\OptionalText;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Translation\TranslatorBagInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -75,7 +77,7 @@ final readonly class CommandPaletteCatalog
             key: $entry->key,
             group: $entry->group,
             name: $entry->translate
-                ? $this->translator->trans($entry->name, $entry->nameParameters, null, $locale)
+                ? CrudText::translate($this->translator, $entry->name, $entry->nameParameters, $locale)
                 : $entry->name,
             description: $this->optional($entry->description, $locale),
             icon: $entry->icon,
@@ -93,14 +95,11 @@ final readonly class CommandPaletteCatalog
      */
     private function optional(?string $key, string $locale): string
     {
-        if (
-            $key === null
-            || !$this->translator instanceof TranslatorBagInterface
-            || !$this->translator->getCatalogue($locale)->has($key)
-        ) {
+        if ($key === null || !$this->translator instanceof TranslatorBagInterface) {
             return '';
         }
+        $domain = CrudText::domainOf($this->translator, $key, $locale);
 
-        return $this->translator->trans($key, [], null, $locale);
+        return OptionalText::trans($this->translator, $key, [], $domain, $locale) ?? '';
     }
 }

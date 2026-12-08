@@ -18,25 +18,29 @@ export default class extends Controller {
         sizes: Object,
     };
 
+    // Each connection mounts its own editor: one that is gone while the editor loads or mounts leaves it to the next.
     async connect() {
-        this.connected = true;
+        const connection = (this.connection = {});
         const editor = await richTextEditor(this.editorValue);
-        if (!this.connected || this.instance) {
+        if (this.connection !== connection) {
             return;
         }
         const options = Array.isArray(this.optionsValue) ? {} : this.optionsValue;
-        this.instance = await editor.mount(this.inputTarget, {
+        const instance = await editor.mount(this.inputTarget, {
             options,
             files: this.files(),
             changed: (html) => this.changed(html),
         });
-        if (!this.connected) {
-            this.destroy();
+        if (this.connection !== connection) {
+            instance?.destroy();
+
+            return;
         }
+        this.instance = instance;
     }
 
     disconnect() {
-        this.connected = false;
+        this.connection = null;
         this.destroy();
     }
 

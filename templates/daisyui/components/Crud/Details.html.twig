@@ -1,8 +1,8 @@
 {#
     A record, laid out by its resource - see CrudLayouts::details() and crud_layout(). Used by the preview drawer
-    (compact) and the details page.
+    (compact) and the details page. Its root is marked crud-details.
 #}
 {% props layout %}
-<div {{ attributes }}>
+<div {{ attributes.defaults({class: 'crud-details'}) }}>
     {{ crud_layout(layout) }}
 </div>

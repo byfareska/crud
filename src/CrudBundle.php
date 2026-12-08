@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Byfareska\Crud;
 
+use Byfareska\Crud\DependencyInjection\CrudTranslationsPass;
 use Symfony\Component\AssetMapper\AssetMapperInterface;
 use Byfareska\Crud\Twig\PanelExtension;
 use Byfareska\Crud\Action\BulkActionHandler;
@@ -29,6 +30,7 @@ use Byfareska\Crud\CommandPalette\TextPaletteSearch;
 use Byfareska\Crud\Dashboard\DashboardKey;
 use Byfareska\Crud\Dashboard\DashboardLayouts;
 use Byfareska\Crud\Dashboard\DashboardPolicy;
+use Byfareska\Crud\Dashboard\AttributeDashboardWidgets;
 use Byfareska\Crud\Dashboard\DashboardWidgets;
 use Byfareska\Crud\Dashboard\ParametersDashboardKey;
 use Byfareska\Crud\Dashboard\RoleDashboardPolicy;
@@ -38,6 +40,7 @@ use Byfareska\Crud\DependencyInjection\CollectCrudDeclarationsPass;
 use Byfareska\Crud\DependencyInjection\CrudDefaultTextsPass;
 use Byfareska\Crud\DependencyInjection\ImportMapPanelPass;
 use Byfareska\Crud\DependencyInjection\CollectWidgetsPass;
+use Byfareska\Crud\DependencyInjection\ScopeNamesPass;
 use Byfareska\Crud\DependencyInjection\ComponentCollisionPass;
 use Byfareska\Crud\DependencyInjection\PanelLiveUrlsPass;
 use Byfareska\Crud\Driver\Doctrine\ChoiceRelationFilterField;
@@ -127,6 +130,8 @@ use Byfareska\Crud\Files\RichTextFiles;
 use Byfareska\Crud\Files\ShardedPathGenerator;
 use Byfareska\Crud\Files\StorageFileLibrary;
 use Byfareska\Crud\Files\StorageFileUrls;
+use Byfareska\Crud\Files\ConfiguredSignedScopeResolver;
+use Byfareska\Crud\Files\SignedScopeResolver;
 use Byfareska\Crud\Files\OffloadHeader;
 use Byfareska\Crud\Files\UrlMode;
 use Intervention\Image\ImageManager;
@@ -184,8 +189,14 @@ use Byfareska\Crud\Routing\PanelFrameOptions;
 use Byfareska\Crud\Routing\PanelLiveUrls;
 use Symfony\Component\DependencyInjection\Reference;
 use Byfareska\Crud\Chart\ChartTimezone;
-use Byfareska\Crud\Chart\TwigChartTimezone;
+use Byfareska\Crud\Chart\ConfiguredChartTimezone;
+use Byfareska\Crud\Routing\ConfiguredRecordScopeResolver;
+use Byfareska\Crud\Routing\RecordScopeResolver;
+use Byfareska\Crud\Translation\ShiftedWallClock;
+use Byfareska\Crud\Translation\WallClock;
+use Byfareska\Crud\Translation\ZoneAwareWallClock;
 use Byfareska\Crud\Panel\ScopeExtension;
+use Byfareska\Crud\Panel\KeyShortcut;
 use Byfareska\Crud\Autocomplete\RelationChoiceLabel;
 use Byfareska\Crud\Driver\CrudDriver;
 use Byfareska\Crud\Translation\ResourceFieldNames;
@@ -199,6 +210,7 @@ use Byfareska\Crud\Navigation\TopbarWidgetSource;
 use Byfareska\Crud\Dashboard\WidgetChoices;
 use Byfareska\Crud\Dashboard\DashboardWidgetSource;
 use Byfareska\Crud\Dashboard\WidgetSettingValidator;
+use Byfareska\Crud\Dashboard\DashboardWidgetExtension;
 use Byfareska\Crud\Dashboard\DashboardWidgetFilter;
 use Byfareska\Crud\Action\RecordActionRunner;
 use Byfareska\Crud\CommandPalette\CommandPaletteRecordSource;
@@ -253,6 +265,15 @@ final class CrudBundle extends AbstractBundle
                             ->scalarNode('parent')
                                 ->info('The theme it falls back to.')
                                 ->defaultValue(Themes::BOOTSTRAP5)
+                            ->end()
+                            ->arrayNode('classes')
+                                ->info(
+                                    'Classes by token (crud_class()), over those of its parent: "button.primary", '
+                                    . '"card", "loading"... A token of its own for its own templates too.',
+                                )
+                                ->normalizeKeys(false)
+                                ->useAttributeAsKey('token')
+                                ->scalarPrototype()->end()
                             ->end()
                         ->end()
                     ->end()
@@ -333,6 +354,21 @@ final class CrudBundle extends AbstractBundle
                         . 'that does not say (AsCrud::$preview).',
                     )
                     ->defaultTrue()
+                ->end()
+                ->arrayNode('resizable')
+                    ->info(
+                        'The panels whose width is dragged by their edge (or set with the arrow keys on it), '
+                        . 'remembered in the browser: "sidebar" (the menu), "preview" (the preview drawer of a list) '
+                        . 'and names of your own (Ui:ResizeHandle, the "resize" of Ui:Offcanvas), whose remembered '
+                        . 'width is then put back before the first paint. None by default.',
+                    )
+                    ->scalarPrototype()
+                        ->validate()
+                            ->ifTrue(static fn (mixed $name): bool => !is_string($name)
+                                || preg_match(PanelExtension::RESIZABLE_NAME, $name) !== 1)
+                            ->thenInvalid('%s is not the name of a panel ("sidebar", "preview", "my_list").')
+                        ->end()
+                    ->end()
                 ->end()
                 ->arrayNode('per_page')
                     ->info(
@@ -472,6 +508,15 @@ final class CrudBundle extends AbstractBundle
                                             ->thenInvalid('%s is no strategy of sizes: eager, lazy or none.')
                                         ->end()
                                     ->end()
+                                    ->scalarNode('signed_scope')
+                                        ->info(
+                                            'The panel whose download address its files get (url: signed), and the '
+                                            . 'address that makes a size of its images (variants: lazy), where no '
+                                            . 'page of a panel is asked for (a worker, a command, an e-mail); '
+                                            . 'default files.signed_scope.',
+                                        )
+                                        ->defaultNull()
+                                    ->end()
                                     ->arrayNode('offload')
                                         ->info(
                                             'For "url: signed" on the disk of the server: PHP checks the address, the '
@@ -509,6 +554,17 @@ final class CrudBundle extends AbstractBundle
                                     . 'letter, and no scheme of addresses (http, https, ftp, data...): %s',
                                 )
                             ->end()
+                        ->end()
+                        ->scalarNode('signed_scope')
+                            ->info(
+                                'The panel whose download address a file of a storage with "url: signed" gets, and '
+                                . 'the address that makes a size of an image (variants: lazy), where no page of a '
+                                . 'panel is asked for (a worker, a command, an e-mail): one of "scopes" or of a '
+                                . 'resource. Null = default_scope, else none: the file has no address there. A '
+                                . 'storage may name its own; '
+                                . 'a SignedScopeResolver of yours chooses by anything else.',
+                            )
+                            ->defaultNull()
                         ->end()
                         ->arrayNode('path')
                             ->info('Where in its storage an upload goes (ShardedPathGenerator), or a PathGenerator.')
@@ -799,6 +855,17 @@ final class CrudBundle extends AbstractBundle
                         ->end()
                     ->end()
                 ->end()
+                ->scalarNode('default_scope')
+                    ->info(
+                        'The panel of what is made where no page of a panel is asked for (a worker, a command, an '
+                        . 'e-mail, a page of the site): of a link to a record of resources in several panels '
+                        . '(RecordUrls), of the signed addresses of files (files.signed_scope over it), the panel '
+                        . 'drawn there (its theme, its brand). One of "scopes" or of a resource. Null = none: the '
+                        . 'first resource named, no signed addresses, the first of "scopes". A RecordScopeResolver of '
+                        . 'yours chooses by anything else.',
+                    )
+                    ->defaultNull()
+                ->end()
                 ->arrayNode('value_themes')
                     ->info(
                         'Templates of blocks the values and the layouts of every resource are printed with, looked '
@@ -847,6 +914,70 @@ final class CrudBundle extends AbstractBundle
                         ->end()
                     ->end()
                 ->end()
+                ->arrayNode('keyboard')
+                    ->info(
+                        'The keyboard layer of the panels: shortcuts on the buttons of the pages and of the actions '
+                        . 'of a record, shown on them, 1-9 on the tabs, the rows of a list, Ctrl + ← / → between the '
+                        . 'parts of a page. Off until enabled.',
+                    )
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->booleanNode('enabled')->defaultFalse()->end()
+                        ->arrayNode('shortcuts')
+                            ->info(
+                                'The shortcuts by name, over the bundle\'s (Keyboard::SHORTCUTS: save mod+s, back '
+                                . 'escape, new n, search "/ mod+/", clear_filters escape, palette mod+k, page_previous '
+                                . 'arrowleft, page_next arrowright, dashboard_add n, dashboard_edit e, dashboard_done '
+                                . 'escape); null leaves one out. A name of your own for your own templates '
+                                . '(crud_hotkey()). The `key` of the keyboard event in lower case, "mod+" for Ctrl / '
+                                . '⌘, "alt+", "shift+"; several separated by a space.',
+                            )
+                            ->normalizeKeys(false)
+                            ->useAttributeAsKey('name')
+                            ->scalarPrototype()
+                                ->validate()
+                                    ->ifTrue(static fn (mixed $keys): bool => $keys !== null
+                                        && !KeyShortcut::isValid($keys))
+                                    ->thenInvalid('%s is not a keyboard shortcut ("e", "mod+s", "escape", "/ mod+/").')
+                                ->end()
+                            ->end()
+                        ->end()
+                        ->arrayNode('actions')
+                            ->info(
+                                'The keys of the actions of a record by the name of the action, over the bundle\'s '
+                                . '(details d, edit e, delete delete): on a row of a list, in its menu and among the '
+                                . 'buttons of a record. null leaves one out; an ActionButton may name its own (key).',
+                            )
+                            ->normalizeKeys(false)
+                            ->useAttributeAsKey('name')
+                            ->scalarPrototype()
+                                ->validate()
+                                    ->ifTrue(static fn (mixed $keys): bool => $keys !== null
+                                        && !KeyShortcut::isValid($keys))
+                                    ->thenInvalid('%s is not a keyboard shortcut ("d", "delete", "mod+p").')
+                                ->end()
+                            ->end()
+                        ->end()
+                        ->booleanNode('tab_digits')
+                            ->info('Whether 1-9 open the tabs of a form or of the details, their number on them.')
+                            ->defaultTrue()
+                        ->end()
+                        ->booleanNode('rows')
+                            ->info(
+                                'Whether the rows of a list take the focus: ↑ / ↓ between them, Enter opens the '
+                                . 'record, the keys of its actions, ← / → the pages.',
+                            )
+                            ->defaultTrue()
+                        ->end()
+                        ->booleanNode('zones')
+                            ->info(
+                                'Whether Ctrl + ← / → move the focus between the parts of a page (the menu, the head, '
+                                . 'the list, the tabs), ↑ / ↓ along the links of the menu.',
+                            )
+                            ->defaultFalse()
+                        ->end()
+                    ->end()
+                ->end()
                 ->arrayNode('dashboard')
                     ->addDefaultsIfNotSet()
                     ->children()
@@ -876,7 +1007,120 @@ final class CrudBundle extends AbstractBundle
                             ->min(1)->max(48)
                             ->defaultValue(12)
                         ->end()
+                        ->arrayNode('widgets')
+                            ->info(
+                                'What changes in the widgets of #[AsDashboardWidget], the bundle\'s among them, by key '
+                                . '("panel.clock": { accent: "var(--app-orange)", tone: ~, settings: { zone: { '
+                                . 'default: Europe/Warsaw } } }); what is not named stays as declared. Checked when '
+                                . 'the container is built. A widget of a DashboardWidgetSource is changed by a '
+                                . 'DashboardWidgetExtension.',
+                            )
+                            ->normalizeKeys(false)
+                            ->useAttributeAsKey('key')
+                            ->arrayPrototype()
+                                ->children()
+                                    ->scalarNode('title')->info('A translation key.')->cannotBeEmpty()->end()
+                                    ->scalarNode('description')->info('A translation key.')->cannotBeEmpty()->end()
+                                    ->scalarNode('icon')
+                                        ->info('Bootstrap Icons name without "bi-".')
+                                        ->cannotBeEmpty()
+                                    ->end()
+                                    ->scalarNode('accent')
+                                        ->info('A CSS colour of its icon: "#f97316", "var(--app-orange)".')
+                                        ->cannotBeEmpty()
+                                    ->end()
+                                    ->scalarNode('category')->info('A translation key.')->cannotBeEmpty()->end()
+                                    ->scalarNode('tone')
+                                        ->info('A hint for a theme painting cards in colours ("yellow"); null = none.')
+                                    ->end()
+                                    ->scalarNode('role')->info('Who may have it; null = everybody signed in.')->end()
+                                    ->booleanNode('default')->info('Part of the layout every user starts with.')->end()
+                                    ->integerNode('priority')->info('Lower comes first.')->end()
+                                    ->variableNode('boards')
+                                        ->info('The dashboards that offer it, by name; null = every one.')
+                                        ->validate()
+                                            ->ifTrue(static fn (mixed $boards): bool => $boards !== null
+                                                && (!is_array($boards) || !array_is_list($boards)
+                                                    || array_filter($boards, is_string(...)) !== $boards))
+                                            ->thenInvalid('%s is not a list of the names of dashboards, nor null.')
+                                        ->end()
+                                    ->end()
+                                    ->arrayNode('settings')
+                                        ->info('What changes in its settings, by name.')
+                                        ->normalizeKeys(false)
+                                        ->useAttributeAsKey('name')
+                                        ->arrayPrototype()
+                                            ->children()
+                                                ->scalarNode('label')
+                                                    ->info('A translation key.')
+                                                    ->cannotBeEmpty()
+                                                ->end()
+                                                ->variableNode('default')
+                                                    ->info('A value it takes; a list of them for a multiple choice.')
+                                                    ->validate()
+                                                        ->ifTrue(static fn (mixed $value): bool => !is_scalar($value)
+                                                            && !(is_array($value) && array_is_list($value)
+                                                                && array_filter($value, is_scalar(...)) === $value))
+                                                        ->thenInvalid('%s is neither a value nor a list of values.')
+                                                    ->end()
+                                                ->end()
+                                                ->booleanNode('searchable')
+                                                    ->info('A field to type in, its choices filtered.')
+                                                ->end()
+                                                ->scalarNode('placeholder')
+                                                    ->info('A translation key of an empty choice first; null = none.')
+                                                ->end()
+                                                ->booleanNode('personal')
+                                                    ->info('Left out when the layout is shared with others.')
+                                                ->end()
+                                                ->scalarNode('choices_from')
+                                                    ->info('The index of the WidgetChoices service of its choices.')
+                                                ->end()
+                                                ->integerNode('max_length')->min(1)->end()
+                                                ->floatNode('min')->end()
+                                                ->floatNode('max')->end()
+                                                ->floatNode('step')->end()
+                                            ->end()
+                                        ->end()
+                                    ->end()
+                                ->end()
+                            ->end()
+                        ->end()
                     ->end()
+                ->end()
+                ->arrayNode('account')
+                    ->info('The one signed in, as the user menu shows them (PanelAccount).')
+                    ->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('avatar')
+                            ->info(
+                                'The property (a path of PropertyAccess) of the user holding their picture: an address '
+                                . 'or a reference to a file of "files" (its "thumbnail"). Null = none, their initials.',
+                            )
+                            ->defaultValue('avatar')
+                        ->end()
+                    ->end()
+                ->end()
+                ->scalarNode('timezone')
+                    ->info(
+                        'The zone the panel shows times in (ChartTimezone): the periods of the charts, the dates of '
+                        . 'the translations (WallClock) - for everybody, and wherever nobody is signed in (a worker, a '
+                        . 'command, an e-mail). Null = the zone of Twig (twig.date.timezone). An env var will do. '
+                        . 'Alias ChartTimezone for the zone of the one signed in, falling back to '
+                        . 'ConfiguredChartTimezone.',
+                    )
+                    ->defaultNull()
+                ->end()
+                ->enumNode('wall_clock')
+                    ->info(
+                        'How a date is handed to a translation that formats it (crud_wall_clock, time_ago), to show '
+                        . 'the time of the zone of the panel (ChartTimezone): "shift" relabels it to the default zone '
+                        . 'of PHP, the one ICU formats in; "zone_aware" gives the moment in the zone of the panel, for '
+                        . 'a MessageFormatter of the application that formats in the zone shown already. Alias '
+                        . 'WallClock for one of your own.',
+                    )
+                    ->values(['shift', 'zone_aware'])
+                    ->defaultValue('shift')
                 ->end()
                 ->arrayNode('chart')
                     ->addDefaultsIfNotSet()
@@ -908,8 +1152,12 @@ final class CrudBundle extends AbstractBundle
 
         // The classes of #[AsCrud] & co., including entities in directories excluded from the services.
         $container->addCompilerPass(new CollectCrudDeclarationsPass());
+        // After the declarations are collected: a panel the configuration names (default_scope) is one of them.
+        $container->addCompilerPass(new ScopeNamesPass());
         // After the declarations are collected: the texts made of the names of the resources, first of the translator.
         $container->addCompilerPass(new CrudDefaultTextsPass());
+        // The bundle's own translation files first, so one of the application or of any bundle overrides them.
+        $container->addCompilerPass(new CrudTranslationsPass());
         // With AssetMapper and StimulusBundle, the panel's script an entrypoint of the application's importmap.
         $container->addCompilerPass(new ImportMapPanelPass());
         // The components of #[AsDashboardWidget] and #[AsTopbarWidget], by the names of their #[AsTwigComponent].
@@ -970,6 +1218,7 @@ final class CrudBundle extends AbstractBundle
             DashboardWidgetSource::class,
             WidgetSettingValidator::class,
             DashboardWidgetFilter::class,
+            DashboardWidgetExtension::class,
             RecordActionRunner::class,
             CommandPaletteRecordSource::class,
             CommandPaletteSource::class,
@@ -996,6 +1245,7 @@ final class CrudBundle extends AbstractBundle
      *     layout: string,
      *     icon_template: string,
      *     preview: bool,
+     *     resizable: list<string>,
      *     paths: array{new: string, edit: string, page: string},
      *     per_page: list<int>,
      *     default_per_page: int|null,
@@ -1004,10 +1254,11 @@ final class CrudBundle extends AbstractBundle
      *     assets: string,
      *     frame_options: string|false,
      *     theme: string,
-     *     themes: array<string, array{path: string, parent: string}>,
+     *     themes: array<string, array{path: string, parent: string, classes: array<string, string|null>}>,
      *     color_themes: list<string>,
      *     dark_color_themes: list<string>,
      *     scopes: array<string, array<string, mixed>>,
+     *     default_scope: string|null,
      *     value_themes: list<string>,
      *     form_themes: list<string>,
      *     command_palette: array{
@@ -1022,13 +1273,27 @@ final class CrudBundle extends AbstractBundle
      *         share_role: string|null,
      *         disabled_widgets: list<string>,
      *         columns: int,
+     *         widgets: array<string, array<string, mixed>>,
      *     },
      *     chart: array{day_bucket: string|null, stored_timezone: string|null},
+     *     account: array{avatar: string|null},
+     *     timezone: string|null,
+     *     wall_clock: string,
+     *     keyboard: array{
+     *         enabled: bool,
+     *         shortcuts: array<string, string|null>,
+     *         actions: array<string, string|null>,
+     *         tab_digits: bool,
+     *         rows: bool,
+     *         zones: bool,
+     *     },
      *     files: array{
      *         enabled: bool,
      *         default_storage: string|null,
+     *         signed_scope: string|null,
      *         storages: array<string, array{service: string, url: string, public_url: string|null, ttl: int,
-     *             role: string|null, upload: bool, library: string|null, urls: string|null, variants: string|null}>,
+     *             role: string|null, upload: bool, library: string|null, urls: string|null, variants: string|null,
+     *             signed_scope: string|null}>,
      *         path: array{generator: string|null, levels: int, width: int, length: int, keep_name: bool},
      *         library: string|null,
      *         entity: string,
@@ -1051,6 +1316,7 @@ final class CrudBundle extends AbstractBundle
         $parameters->set('byfareska_crud.layout', $config['layout']);
         $parameters->set('byfareska_crud.icon_template', $config['icon_template']);
         $parameters->set('byfareska_crud.preview', $config['preview']);
+        $parameters->set('byfareska_crud.resizable', array_values(array_unique($config['resizable'])));
         $parameters->set('byfareska_crud.per_page', array_values($config['per_page']));
         $parameters->set('byfareska_crud.default_per_page', $config['default_per_page']);
         $parameters->set('byfareska_crud.form.save', $config['form']['save']);
@@ -1063,18 +1329,25 @@ final class CrudBundle extends AbstractBundle
         $parameters->set('byfareska_crud.frame_options', $config['frame_options']);
         $parameters->set('byfareska_crud.paths', $config['paths']);
         $parameters->set('byfareska_crud.theme', $config['theme']);
-        $themes = [
-            Themes::BOOTSTRAP5 => ['path' => $this->getPath() . '/templates/bootstrap5', 'parent' => null],
-            Themes::TAILWIND => ['path' => $this->getPath() . '/templates/tailwind', 'parent' => null],
-            Themes::DAISYUI => ['path' => $this->getPath() . '/templates/daisyui', 'parent' => null],
-        ];
+        $themes = [];
+        foreach ([Themes::BOOTSTRAP5, Themes::TAILWIND, Themes::DAISYUI] as $name) {
+            $path = $this->getPath() . '/templates/' . $name;
+            // The classes of the theme are kept with its templates: Tailwind reads them there (@source).
+            $builder->fileExists($path . '/' . Themes::CLASSES_FILE);
+            $themes[$name] = ['path' => $path, 'parent' => null, 'classes' => $this->themeClasses($path)];
+        }
         foreach ($config['themes'] as $name => $theme) {
-            $themes[$name] = ['path' => rtrim($theme['path'], '/'), 'parent' => $theme['parent']];
+            $themes[$name] = [
+                'path' => rtrim($theme['path'], '/'),
+                'parent' => $theme['parent'],
+                'classes' => array_map(strval(...), $theme['classes']),
+            ];
         }
         $parameters->set('byfareska_crud.themes', $themes);
         $parameters->set('byfareska_crud.color_themes', array_values($config['color_themes']));
         $parameters->set('byfareska_crud.dark_color_themes', array_values($config['dark_color_themes']));
         $parameters->set('byfareska_crud.scopes', $config['scopes']);
+        $parameters->set('byfareska_crud.default_scope', $config['default_scope']);
         $parameters->set('byfareska_crud.command_palette.suggested', $config['command_palette']['suggested']);
         $parameters->set('byfareska_crud.command_palette.locales', $config['command_palette']['locales']);
         $parameters->set('byfareska_crud.command_palette.limit', $config['command_palette']['limit']);
@@ -1091,6 +1364,15 @@ final class CrudBundle extends AbstractBundle
         ]));
         $parameters->set('byfareska_crud.form_themes', array_values($config['form_themes']));
         $parameters->set('byfareska_crud.chart.stored_timezone', $config['chart']['stored_timezone']);
+        $parameters->set('byfareska_crud.account.avatar', $config['account']['avatar']);
+        $parameters->set('byfareska_crud.keyboard.enabled', $config['keyboard']['enabled']);
+        $parameters->set('byfareska_crud.keyboard.shortcuts', $config['keyboard']['shortcuts']);
+        $parameters->set('byfareska_crud.keyboard.actions', $config['keyboard']['actions']);
+        $parameters->set('byfareska_crud.keyboard.parts', [
+            'tab_digits' => $config['keyboard']['tab_digits'],
+            'rows' => $config['keyboard']['rows'],
+            'zones' => $config['keyboard']['zones'],
+        ]);
 
         $services = $container->services();
         $services->defaults()->autowire()->autoconfigure();
@@ -1114,13 +1396,13 @@ final class CrudBundle extends AbstractBundle
                 $src . '/Dashboard/Storage/DashboardLayoutRecord.php',
                 $src . '/Driver/*/*Source.php',
                 $src . '/Driver/Doctrine/{DoctrineForm,DoctrineQuery,DoctrineListQuery,FieldSort,LikePattern}.php',
-                $src . '/Panel/Scope.php',
+                $src . '/Panel/{Scope,KeyShortcut}.php',
                 $src . '/Page/CrudContext.php',
                 $src . '/Action/{ActionButton,ComponentAction,DeleteAction,DetailsAction,EditAction}.php',
                 $src . '/Action/{LiveListAction,NoAction,RouteAction,DuplicateAction,ConfirmInput}.php',
                 $src . '/Action/{BulkDeleteAction,BulkResult,BulkSelection,RunAction}.php',
                 $src . '/Resource/{AfterSave,Column,CrudCell,CrudFailure,CrudFill,CrudListedIn,RecordView}.php',
-                $src . '/Resource/CrudToast.php',
+                $src . '/Resource/{CrudToast,ListState}.php',
                 $src . '/Value/{ComponentFormat,TranslatedValue,TypedValue,ValueView}.php',
                 $src . '/UseCase/{AccessDeniedException,InvalidIdException,ListPage,Sort,UseCaseFailed,Failure}.php',
                 $src . '/Component/Widget/CountryFlag.php',
@@ -1147,8 +1429,16 @@ final class CrudBundle extends AbstractBundle
         $services->alias(PaletteRanker::class, BalancedPaletteRanker::class);
         $services->alias(DtoFactory::class, ConstructorDtoFactory::class);
         $services->alias(DashboardKey::class, ParametersDashboardKey::class);
-        $services->alias(ChartTimezone::class, TwigChartTimezone::class);
+        $services->get(ConfiguredChartTimezone::class)->arg('$zone', $config['timezone']);
+        $services->alias(ChartTimezone::class, ConfiguredChartTimezone::class);
+        $services->alias(RecordScopeResolver::class, ConfiguredRecordScopeResolver::class);
+        $services->alias(WallClock::class, match ($config['wall_clock']) {
+            'zone_aware' => ZoneAwareWallClock::class,
+            default => ShiftedWallClock::class,
+        });
         $services->get(DashboardWidgets::class)->arg('$disabled', $config['dashboard']['disabled_widgets']);
+        // Checked against the widgets of #[AsDashboardWidget] by CollectWidgetsPass.
+        $services->get(AttributeDashboardWidgets::class)->arg('$overrides', $config['dashboard']['widgets']);
         $services->get(PanelLiveUrls::class)->arg('$router', new Reference('router'));
 
         // Only this bundle's extension is known here: whether DoctrineBundle is there is told by the kernel.
@@ -1253,9 +1543,16 @@ final class CrudBundle extends AbstractBundle
             throw new LogicException('byfareska_crud.rich_text.files uploads with byfareska_crud.files enabled only.');
         }
         $parameters->set('byfareska_crud.files.enabled', $config['files']['enabled']);
+        // The panels the configuration names, by where: ScopeNamesPass checks there is one of each name.
+        $named = ['default_scope' => $config['default_scope']];
         if ($config['files']['enabled']) {
-            $this->loadFiles($config['files'], $container, $hasOrm);
+            $named['files.signed_scope'] = $config['files']['signed_scope'];
+            foreach ($config['files']['storages'] as $name => $storage) {
+                $named['files.storages.' . $name . '.signed_scope'] = $storage['signed_scope'];
+            }
+            $this->loadFiles($config['files'], $container, $hasOrm, $config['default_scope']);
         }
+        $parameters->set(ScopeNamesPass::PARAMETER, array_filter($named, is_string(...)));
     }
 
     /**
@@ -1264,8 +1561,10 @@ final class CrudBundle extends AbstractBundle
      *
      * @param array{
      *     default_storage: string|null,
+     *     signed_scope: string|null,
      *     storages: array<string, array{service: string, url: string, public_url: string|null, ttl: int,
-     *         role: string|null, upload: bool, library: string|null, urls: string|null, variants: string|null}>,
+     *         role: string|null, upload: bool, library: string|null, urls: string|null, variants: string|null,
+     *         signed_scope: string|null}>,
      *     path: array{generator: string|null, levels: int, width: int, length: int, keep_name: bool},
      *     library: string|null,
      *     entity: string,
@@ -1279,8 +1578,12 @@ final class CrudBundle extends AbstractBundle
      *     max_size: int|string,
      * } $config
      */
-    private function loadFiles(array $config, ContainerConfigurator $container, bool $hasOrm): void
-    {
+    private function loadFiles(
+        array $config,
+        ContainerConfigurator $container,
+        bool $hasOrm,
+        ?string $defaultScope = null,
+    ): void {
         if (!class_exists(MimeTypes::class)) {
             throw new LogicException(
                 'byfareska_crud.files reads what an uploaded file is from its bytes: composer require symfony/mime.',
@@ -1296,6 +1599,7 @@ final class CrudBundle extends AbstractBundle
         $libraries = [];
         $urls = [];
         $settings = [];
+        $signedScopes = [];
         foreach ($config['storages'] as $name => $storage) {
             $id = 'byfareska_crud.files.storage.' . $name;
             if ($flysystem) {
@@ -1334,6 +1638,9 @@ final class CrudBundle extends AbstractBundle
             if ($storage['urls'] !== null) {
                 $urls[$name] = service($storage['urls']);
             }
+            if ($storage['signed_scope'] !== null) {
+                $signedScopes[$name] = $storage['signed_scope'];
+            }
             $settings[$name] = array_intersect_key(
                 $storage,
                 array_flip(['url', 'public_url', 'ttl', 'role', 'upload', 'offload']),
@@ -1358,6 +1665,10 @@ final class CrudBundle extends AbstractBundle
 
         $services->set(FileUploader::class)->arg('$maxSize', self::bytes($config['max_size']));
         $services->set(FileReferenceSigner::class)->arg('$secret', '%kernel.secret%');
+        // The panel of signed addresses outside of a panel, of the storage, else of all, else default_scope.
+        $services->set(ConfiguredSignedScopeResolver::class)
+            ->args([$signedScopes, $config['signed_scope'] ?? $defaultScope]);
+        $services->alias(SignedScopeResolver::class, ConfiguredSignedScopeResolver::class);
         $services->set(StorageFileUrls::class)
             ->arg('$own', service_locator($urls))
             ->arg('$router', service('router'));
@@ -1517,18 +1828,42 @@ final class CrudBundle extends AbstractBundle
         };
     }
 
+    /**
+     * The classes of a theme of the bundle by token: the array its classes.php returns.
+     *
+     * @return array<string, string>
+     */
+    private function themeClasses(string $path): array
+    {
+        $classes = require $path . '/' . Themes::CLASSES_FILE;
+        if (!is_array($classes)) {
+            throw new LogicException(sprintf('%s/%s returns no array.', $path, Themes::CLASSES_FILE));
+        }
+
+        $tokens = [];
+        foreach ($classes as $token => $value) {
+            if (!is_string($value)) {
+                throw new LogicException(sprintf('%s/%s gives "%s" no classes.', $path, Themes::CLASSES_FILE, $token));
+            }
+            $tokens[(string) $token] = $value;
+        }
+
+        return $tokens;
+    }
+
     public function prependExtension(ContainerConfigurator $container, ContainerBuilder $builder): void
     {
         // Whether the application names entries of its own (read before the configuration is merged with its
         // defaults): "auto" then loads them by the tool that is installed, else the prebuilt assets of the panel.
+        $configs = $this->configsOf($builder, $this->extensionAlias);
         $builder->setParameter('byfareska_crud.entries_configured', array_any(
-            $builder->getExtensionConfig($this->extensionAlias),
+            $configs,
             static fn (array $raw): bool => array_key_exists('entries', $raw),
         ));
 
         // The table of the dashboard layouts, when they are kept by Doctrine.
         $storage = null;
-        foreach ($builder->getExtensionConfig($this->extensionAlias) as $config) {
+        foreach ($configs as $config) {
             $dashboard = $config['dashboard'] ?? null;
             if (is_array($dashboard)) {
                 $storage = $dashboard['storage'] ?? $storage;
@@ -1536,16 +1871,16 @@ final class CrudBundle extends AbstractBundle
         }
         $mappings = [];
         if ($builder->hasExtension('doctrine') && in_array($storage, [null, 'doctrine'], true)) {
-            $mappings['ByfareskaCrud'] = $this->mapping('Dashboard/Storage', 'ByfareskaCrud');
+            $mappings['ByfareskaCrud'] = $this->mapping('Dashboard/Storage');
         }
         // The tables of files: only when files are enabled, and only those their configuration keeps in Doctrine.
         if ($builder->hasExtension('doctrine')) {
-            $mappings += $this->fileMappings($builder->getExtensionConfig($this->extensionAlias));
+            $mappings += $this->fileMappings($configs);
         }
         if ($mappings !== []) {
             // Into the default entity manager of the application: a configuration of named managers would otherwise
             // get one more, named "default", for the tables alone.
-            $manager = $this->defaultEntityManager($builder->getExtensionConfig('doctrine'));
+            $manager = $this->defaultEntityManager($this->configsOf($builder, 'doctrine'));
             $orm = ['mappings' => $mappings];
             $builder->prependExtensionConfig('doctrine', ['orm' => $manager === null
                 ? $orm
@@ -1562,18 +1897,29 @@ final class CrudBundle extends AbstractBundle
     }
 
     /**
-     * The mapping of the entities of a directory of src/ (attributes), under the alias of its namespace.
+     * The configurations of an extension as written, those that are arrays: since symfony/dependency-injection 8.2 a
+     * configuration may be any value the root of the extension's tree accepts.
      *
-     * @return array{type: string, is_bundle: bool, dir: string, prefix: string, alias: string}
+     * @return list<array<array-key, mixed>>
      */
-    private function mapping(string $directory, ?string $alias = null): array
+    private function configsOf(ContainerBuilder $builder, string $extension): array
+    {
+        return array_values(array_filter($builder->getExtensionConfig($extension), is_array(...)));
+    }
+
+    /**
+     * The mapping of the entities of a directory of src/ (attributes). No "alias": Doctrine ORM 3 has no aliases of
+     * namespaces, and DoctrineBundle 3.4 deprecates the option.
+     *
+     * @return array{type: string, is_bundle: bool, dir: string, prefix: string}
+     */
+    private function mapping(string $directory): array
     {
         return [
             'type' => 'attribute',
             'is_bundle' => false,
             'dir' => $this->getPath() . '/src/' . $directory,
             'prefix' => 'Byfareska\\Crud\\' . str_replace('/', '\\', $directory),
-            'alias' => $alias ?? 'ByfareskaCrud' . str_replace('/', '', $directory),
         ];
     }
 
@@ -1583,7 +1929,7 @@ final class CrudBundle extends AbstractBundle
      * the application names its own) and the index of usages (when it is Doctrine's).
      *
      * @param array<array<array-key, mixed>> $configs of byfareska_crud, as written
-     * @return array<string, array{type: string, is_bundle: bool, dir: string, prefix: string, alias: string}>
+     * @return array<string, array{type: string, is_bundle: bool, dir: string, prefix: string}>
      */
     private function fileMappings(array $configs): array
     {

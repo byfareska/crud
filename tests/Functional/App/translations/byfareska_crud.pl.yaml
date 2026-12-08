@@ -1,0 +1,4 @@
+# A file of no ICU overriding a text of the bundle's ICU files.
+ui:
+    pagination:
+        next_tip: 'Następna strona (PageDown)'

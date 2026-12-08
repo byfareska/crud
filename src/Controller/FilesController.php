@@ -17,6 +17,7 @@ use Byfareska\Crud\Files\Image\ImageVariants;
 use Byfareska\Crud\Files\Image\VariantStrategy;
 use Byfareska\Crud\Files\UploadProfile;
 use Byfareska\Crud\Files\UrlMode;
+use Byfareska\Crud\Translation\CrudText;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -180,7 +181,7 @@ final readonly class FilesController
     private function refused(FileRefused $refused, int $status = Response::HTTP_UNPROCESSABLE_ENTITY): JsonResponse
     {
         return new JsonResponse(
-            ['error' => $this->translator->trans($refused->key, $refused->parameters)],
+            ['error' => CrudText::translate($this->translator, $refused->key, $refused->parameters)],
             $status,
         );
     }

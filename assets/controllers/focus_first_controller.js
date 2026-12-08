@@ -16,6 +16,7 @@ const visible = (element) => element.checkVisibility?.({ visibilityProperty: tru
  */
 export default class extends Controller {
     async connect() {
+        const connection = (this.connection = {});
         this.focusInvalid = () => this.focus(INVALID);
 
         // Not where the focus would only bring up the on-screen keyboard over the form.
@@ -24,12 +25,18 @@ export default class extends Controller {
         }
 
         if (this.element.matches('[data-controller~="live"]')) {
-            this.component = await getComponent(this.element);
+            const component = await getComponent(this.element);
+            // Gone while it was looked for: the next connect() listens to it, so its listener is not added twice.
+            if (this.connection !== connection) {
+                return;
+            }
+            this.component = component;
             this.component.on('render:finished', this.focusInvalid);
         }
     }
 
     disconnect() {
+        this.connection = null;
         this.component?.off('render:finished', this.focusInvalid);
     }
 

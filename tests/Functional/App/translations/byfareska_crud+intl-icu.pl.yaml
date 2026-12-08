@@ -1,0 +1,6 @@
+# The application overriding a text of the bundle, and one of a module of its own.
+ui:
+    pagination:
+        jump: 'Idź do strony'
+    list:
+        shown_html: 'Na liście: <strong>{shown, number}</strong> z {total, number}'

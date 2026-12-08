@@ -1,0 +1,5 @@
+{# Every page of the themes "tuned_<parent>": dark until one chooses, the platform marked before the first paint. #}
+{% extends '@CrudTheme.' ~ crud_theme()|replace({'tuned_': ''}) ~ '/panel/base.html.twig' %}
+
+{% block theme_default %}dark{% endblock %}
+{% block theme_script_extra %}document.documentElement.setAttribute('data-tuned', theme);{% endblock %}

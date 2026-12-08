@@ -13,7 +13,7 @@
     <{{ tag }} class="mb-3 flex items-center gap-2 text-sm font-semibold{{ tag == 'legend' ? ' float-left w-full' }}">
         {% if node.icon %}{{ crud_icon(node.icon) }}{% endif %}
         <span>{{ label|trans }}</span>
-        {% if errors %}<span class="badge badge-error badge-sm" title="{{ 'crud.layout.errors'|trans({count: errors}) }}">{{ errors }}</span>{% endif %}
+        {% if errors %}<span class="badge badge-error badge-sm" title="{{ 'crud.layout.errors'|trans({count: errors}, 'byfareska_crud') }}">{{ errors }}</span>{% endif %}
     </{{ tag }}>
 {% endmacro %}
 
@@ -34,14 +34,16 @@
     {{- (widths[''] is defined ? [] : ['col-span-12'])|merge(widths|map((width, at) => spans[at][width]))|join(' ') -}}
 {% endmacro %}
 
-{# The tab bar and the panes; in the drawer the tabs are one under another. #}
+{# The tab bar (crud-tab-list) and the panes, in a crud-tabs; in the drawer the tabs are one under another. #}
 {% block layout_tabs %}
     {% if layout.compact %}
         {% for tab in tabs %}{{ crud_layout_part(layout, tab) }}{% endfor %}
     {% else %}
-        {# Worked with the keyboard too: ← / → and Tab from one tab of a form into the next - see the tabs controller. #}
-        <div data-controller="tabs">
-            <div class="tabs tabs-border mb-4 flex-nowrap overflow-x-auto border-b border-base-300" role="tablist">
+        {# Worked with the keyboard too: ← / → and Tab from one tab of a form into the next - see the tabs controller; with
+           byfareska_crud.keyboard "tab_digits" 1 … 9 open the first nine, their number shown on them. #}
+        {% set digits = crud_keyboard('tab_digits') %}
+        <div class="crud-tabs" data-controller="tabs"{% if digits %} data-tabs-digits-value="true"{% endif %}>
+            <div class="tabs tabs-border mb-4 flex-nowrap overflow-x-auto border-b border-base-300 crud-tab-list" role="tablist"{{ crud_attrs(crud_focus_zone('[role=tab][aria-selected=true]')) }}>
                 {% for tab in tabs %}
                     {% set active = layout.isActive(tab) %}
                     {% set errors = layout.errors(tab) %}
@@ -49,12 +51,13 @@
                     <button type="button" role="tab" id="{{ layout.domId(tab) }}-tab"
                         class="tab gap-2 whitespace-nowrap{{ errors ? ' text-error' }}"
                         aria-controls="{{ layout.domId(tab) }}" aria-selected="{{ active ? 'true' : 'false' }}"{{ active ? '' : ' tabindex="-1"' }}
-                                                data-tabs-target="tab" data-action="tabs#select keydown->tabs#walk" data-tabs-name-param="{{ tab.name }}"
+                                                data-tabs-target="tab" data-action="tabs#select keydown->tabs#walk" data-tabs-name-param="{{ tab.name }}"{% if digits and loop.index <= 9 %} aria-keyshortcuts="{{ loop.index }}"{% endif %}
                     >
                         {% if tab.icon %}{{ crud_icon(tab.icon) }}{% endif %}
                         <span>{{ layout.label(tab)|trans }}</span>
                         {% if badge is not null %}<span class="badge badge-ghost badge-sm">{{ badge }}</span>{% endif %}
-                        {% if errors %}<span class="badge badge-error badge-sm" title="{{ 'crud.layout.errors'|trans({count: errors}) }}">{{ errors }}</span>{% endif %}
+                        {% if errors %}<span class="badge badge-error badge-sm" title="{{ 'crud.layout.errors'|trans({count: errors}, 'byfareska_crud') }}">{{ errors }}</span>{% endif %}
+                        {% if digits and loop.index <= 9 %}<twig:Ui:Shortcut :key="loop.index" :mod="false" aria-hidden="true" />{% endif %}
                     </button>
                 {% endfor %}
             </div>
@@ -125,7 +128,7 @@
 
 {#
     A field of the form (a section another part adds is one too, and a filler of the form), a section under the
-    details, or a value of the record.
+    details, or a value of the record: a <dl class="crud-detail" data-field="<its field>">.
 #}
 {% block layout_field %}
     {% set inForm = layout.view == enum('Byfareska\\Crud\\Layout\\LayoutPage').Form %}
@@ -139,8 +142,8 @@
         {{ component(section.component, {id: layout.id}|merge(section.resource == '*' ? {resource: crud.name} : {})) }}
     {% else %}
         {% set row = layout.row(node.name) %}
-        <dl class="mb-4">
-            {% if node.label %}<dt class="text-sm text-base-content/60">{{ row.column.label|trans }}</dt>{% endif %}
+        <dl class="mb-4 crud-detail" data-field="{{ node.name }}">
+            {% if node.label %}<dt class="text-sm text-base-content/60">{{ row.column.label|crud_trans }}</dt>{% endif %}
             <dd class="mt-0.5">{{ crud_value(crud, row.column, row.value, layout.item, 'detail') }}</dd>
         </dl>
     {% endif %}

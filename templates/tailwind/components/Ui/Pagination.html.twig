@@ -2,9 +2,15 @@
     Pager for a live component: every control writes the page number to the parent's `model` LiveProp. Between the
     arrows there are at most seven places: more pages collapse to first / neighbours / last; the last gap is a "jump to
     page" field (not bound with data-model: the component would write the current page into it). Using it scrolls the
-    closest ancestor matching `scrollTo` into view.
+    closest ancestor matching `scrollTo` into view. Its classes are the theme's tokens pagination, pagination.link and
+    pagination.current (crud_class()).
+    The arrows carry data-crud-part="page-previous" / "page-next" and, with byfareska_crud.keyboard, the keys of the
+    shortcuts "page_previous" / "page_next" (← / →; the hotkey controller), said in their tooltips.
 #}
 {% props page, pageCount, model = 'page', scrollTo = '[data-scroll-anchor]' %}
+{# Their keys, while byfareska_crud.keyboard is enabled ("page_previous", "page_next"): said in their tooltips. #}
+{% set previousKeys = crud_keys('page_previous') %}
+{% set nextKeys = crud_keys('page_next') %}
 {% set gapOnRight = pageCount > 7 and page < pageCount - 3 %}
 {% if pageCount <= 7 %}
     {% set items = pageCount > 0 ? 1..pageCount : [] %}
@@ -16,30 +22,30 @@
     {% set items = [1, 'gap', page - 1, page, page + 1, 'gap', pageCount] %}
 {% endif %}
 {% set cell = 'inline-flex h-8 min-w-8 items-center justify-center px-2 text-sm ring-1 ring-gray-300 ring-inset dark:ring-white/10' %}
-{% set link = cell ~ ' hover:bg-gray-50 disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-white/5' %}
+{% set link = crud_class('pagination.link') %}
 <ul {{ attributes.defaults({
-    class: 'isolate inline-flex -space-x-px',
+    class: crud_class('pagination'),
     'data-controller': 'scroll-to',
     'data-scroll-to-selector-value': scrollTo,
     'data-action': 'click->scroll-to#scroll live-set:set->scroll-to#scroll',
 }) }}>
     <li class="contents">
-        <button type="button" class="{{ link }} rounded-s-lg" title="{{ 'ui.pagination.previous_tip'|trans }}" aria-label="{{ 'ui.pagination.previous'|trans }}" data-action="live#update" data-model="{{ model }}" data-value="{{ page - 1 }}"{{ page <= 1 ? ' disabled' }}>{{ crud_icon('chevron-left') }}</button>
+        <button type="button" class="{{ link }} rounded-s-lg" title="{{ 'ui.pagination.previous_tip'|trans({}, 'byfareska_crud') ~ (previousKeys ? ' (' ~ previousKeys.label ~ ')') }}" aria-label="{{ 'ui.pagination.previous'|trans({}, 'byfareska_crud') }}" data-action="live#update" data-model="{{ model }}" data-value="{{ page - 1 }}"{{ page <= 1 ? ' disabled' }} data-crud-part="page-previous"{{ crud_attrs(crud_hotkey('page_previous')) }}>{{ crud_icon('chevron-left') }}</button>
     </li>
     {% for item in items %}
         <li class="contents">
             {% if item == 'gap' %}
                 {% if loop.revindex == 2 or not gapOnRight %}
-                    <input class="{{ cell }} w-14 bg-transparent text-center" type="number" min="1" max="{{ pageCount }}" placeholder="…" aria-label="{{ 'ui.pagination.jump'|trans }}" title="{{ 'ui.pagination.jump_hint'|trans }}" id="{{ model }}-jump" data-controller="live-set" data-live-set-model-value="{{ model }}" data-action="input->live-set#later change->live-set#now">
+                    <input class="{{ cell }} w-14 bg-transparent text-center" type="number" min="1" max="{{ pageCount }}" placeholder="…" aria-label="{{ 'ui.pagination.jump'|trans({}, 'byfareska_crud') }}" title="{{ 'ui.pagination.jump_hint'|trans({}, 'byfareska_crud') }}" id="{{ model }}-jump" data-controller="live-set" data-live-set-model-value="{{ model }}" data-action="input->live-set#later change->live-set#now">
                 {% else %}
                     <span class="{{ cell }}">…</span>
                 {% endif %}
             {% else %}
-                <button type="button" class="{{ link }}{{ item == page ? ' z-10 bg-indigo-600 font-semibold text-white ring-indigo-600 hover:bg-indigo-600' }}"{% if item == page %} aria-current="page"{% endif %} data-action="live#update" data-model="{{ model }}" data-value="{{ item }}">{{ item }}</button>
+                <button type="button" class="{{ link }}{{ item == page ? ' ' ~ crud_class('pagination.current') }}"{% if item == page %} aria-current="page"{% endif %} data-action="live#update" data-model="{{ model }}" data-value="{{ item }}">{{ item }}</button>
             {% endif %}
         </li>
     {% endfor %}
     <li class="contents">
-        <button type="button" class="{{ link }} rounded-e-lg" title="{{ 'ui.pagination.next_tip'|trans }}" aria-label="{{ 'ui.pagination.next'|trans }}" data-action="live#update" data-model="{{ model }}" data-value="{{ page + 1 }}"{{ page >= pageCount ? ' disabled' }}>{{ crud_icon('chevron-right') }}</button>
+        <button type="button" class="{{ link }} rounded-e-lg" title="{{ 'ui.pagination.next_tip'|trans({}, 'byfareska_crud') ~ (nextKeys ? ' (' ~ nextKeys.label ~ ')') }}" aria-label="{{ 'ui.pagination.next'|trans({}, 'byfareska_crud') }}" data-action="live#update" data-model="{{ model }}" data-value="{{ page + 1 }}"{{ page >= pageCount ? ' disabled' }} data-crud-part="page-next"{{ crud_attrs(crud_hotkey('page_next')) }}>{{ crud_icon('chevron-right') }}</button>
     </li>
 </ul>

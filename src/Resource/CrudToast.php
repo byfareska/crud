@@ -6,6 +6,8 @@ namespace Byfareska\Crud\Resource;
 
 use Byfareska\Crud\Attribute\AsCrud;
 use Byfareska\Crud\Driver\Dto\DtoRecords;
+use Byfareska\Crud\Translation\CrudText;
+use Byfareska\Crud\Translation\OptionalText;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -24,10 +26,8 @@ final readonly class CrudToast
         string $what,
         array $parameters = [],
     ): string {
-        $key = $crud->key('toast.' . $what);
-        $text = $translator->trans($key, $parameters);
-
-        return $text !== $key ? $text : $translator->trans('crud.toast.' . $what, $parameters);
+        return OptionalText::trans($translator, $crud->key('toast.' . $what), $parameters)
+            ?? $translator->trans('crud.toast.' . $what, $parameters, CrudText::DOMAIN);
     }
 
     /**

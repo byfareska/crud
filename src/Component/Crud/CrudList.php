@@ -34,6 +34,7 @@ use Byfareska\Crud\Resource\RecordScreen;
 use Byfareska\Crud\Resource\RecordView;
 use Byfareska\Crud\Routing\PageParameters;
 use Byfareska\Crud\Security\Actor;
+use Byfareska\Crud\Translation\CrudText;
 use Byfareska\Crud\UseCase\CountsApproximately;
 use Byfareska\Crud\UseCase\Page;
 use Byfareska\Crud\UseCase\Sort;
@@ -56,6 +57,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Byfareska\Crud\Event\ListStateChanged;
 use Byfareska\Crud\Resource\ListDefaults;
+use Byfareska\Crud\Resource\ListState;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Symfony\UX\TwigComponent\Attribute\PostMount;
@@ -406,6 +408,7 @@ class CrudList implements ScopedComponent
                 input: $input,
                 parameters: $this->pageParameters?->all() ?? [],
                 actor: $this->actor?->id(),
+                locale: $this->translator->getLocale(),
             );
         }
 
@@ -425,6 +428,7 @@ class CrudList implements ScopedComponent
             input: $input,
             parameters: $this->pageParameters?->all() ?? [],
             actor: $this->actor?->id(),
+            locale: $this->translator->getLocale(),
         );
     }
 
@@ -767,6 +771,28 @@ class CrudList implements ScopedComponent
         return $filters;
     }
 
+    /**
+     * The list as it is now, for the way back of the pages of its records (?return=, see CurrentListState): its page,
+     * the size of a page, its order and the filters in use. Null for a list that keeps its state to itself ($inUrl,
+     * $urlPrefix): the way back of a record is the list of its resource, not this one.
+     */
+    public function getReturnState(): ?ListState
+    {
+        if (!$this->inUrl || ($this->urlPrefix !== null && $this->urlPrefix !== '') || $this->resource === '') {
+            return null;
+        }
+        $crud = $this->getDefinition();
+
+        return new ListState(
+            max(1, $this->page),
+            $this->perPage !== null && in_array($this->perPage, $this->pageSizes->of($crud), true)
+                ? $this->perPage
+                : null,
+            $this->sort === '' ? null : $this->sort,
+            $this->addressFilters(),
+        );
+    }
+
     private static function withoutEmpty(mixed $value): mixed
     {
         if (!is_array($value)) {
@@ -1094,7 +1120,7 @@ class CrudList implements ScopedComponent
             // What the dialog asked for is missing (ConfirmInput), a listener refused: nothing was done, the choice
             // stays.
             $this->dispatchBrowserEvent('toast:show', [
-                'title' => $this->translator->trans('crud.toast.bulk_failed'),
+                'title' => $this->translator->trans('crud.toast.bulk_failed', [], CrudText::DOMAIN),
                 'description' => $this->failureMessage->of($failure),
             ]);
 
@@ -1127,7 +1153,7 @@ class CrudList implements ScopedComponent
             $result = $this->actions->run($crud, $name, $id, $input, RecordScreen::List);
         } catch (CrudFailure $failure) {
             $this->dispatchBrowserEvent('toast:show', [
-                'title' => $this->translator->trans('crud.toast.action_failed'),
+                'title' => $this->translator->trans('crud.toast.action_failed', [], CrudText::DOMAIN),
                 'description' => $this->failureMessage->of($failure),
             ]);
 
@@ -1138,7 +1164,9 @@ class CrudList implements ScopedComponent
             $this->previewId = null;
         }
 
-        return $this->tell($result ?? new BulkResult($this->translator->trans('crud.toast.done')));
+        $done = $this->translator->trans('crud.toast.done', [], CrudText::DOMAIN);
+
+        return $this->tell($result ?? new BulkResult($done));
     }
 
     /**
@@ -1209,7 +1237,8 @@ class CrudList implements ScopedComponent
         if ($this->getPreviewed() === null) {
             $this->previewId = null;
             $this->dispatchBrowserEvent('crud-preview:close');
-            $this->dispatchBrowserEvent('toast:show', ['title' => $this->translator->trans('crud.toast.gone')]);
+            $gone = $this->translator->trans('crud.toast.gone', [], CrudText::DOMAIN);
+            $this->dispatchBrowserEvent('toast:show', ['title' => $gone]);
         }
     }
 
@@ -1241,7 +1270,7 @@ class CrudList implements ScopedComponent
             $this->deletion->delete($crud, $id, RecordScreen::List);
         } catch (CrudFailure $failure) {
             $this->dispatchBrowserEvent('toast:show', [
-                'title' => $this->translator->trans('crud.toast.delete_failed'),
+                'title' => $this->translator->trans('crud.toast.delete_failed', [], CrudText::DOMAIN),
                 'description' => $this->failureMessage->of($failure),
             ]);
 
