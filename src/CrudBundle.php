@@ -189,7 +189,7 @@ use Byfareska\Crud\Routing\PanelFrameOptions;
 use Byfareska\Crud\Routing\PanelLiveUrls;
 use Symfony\Component\DependencyInjection\Reference;
 use Byfareska\Crud\Chart\ChartTimezone;
-use Byfareska\Crud\Chart\TwigChartTimezone;
+use Byfareska\Crud\Chart\ConfiguredChartTimezone;
 use Byfareska\Crud\Routing\ConfiguredRecordScopeResolver;
 use Byfareska\Crud\Routing\RecordScopeResolver;
 use Byfareska\Crud\Translation\ShiftedWallClock;
@@ -1101,6 +1101,16 @@ final class CrudBundle extends AbstractBundle
                         ->end()
                     ->end()
                 ->end()
+                ->scalarNode('timezone')
+                    ->info(
+                        'The zone the panel shows times in (ChartTimezone): the periods of the charts, the dates of '
+                        . 'the translations (WallClock) - for everybody, and wherever nobody is signed in (a worker, a '
+                        . 'command, an e-mail). Null = the zone of Twig (twig.date.timezone). An env var will do. '
+                        . 'Alias ChartTimezone for the zone of the one signed in, falling back to '
+                        . 'ConfiguredChartTimezone.',
+                    )
+                    ->defaultNull()
+                ->end()
                 ->enumNode('wall_clock')
                     ->info(
                         'How a date is handed to a translation that formats it (crud_wall_clock, time_ago), to show '
@@ -1267,6 +1277,7 @@ final class CrudBundle extends AbstractBundle
      *     },
      *     chart: array{day_bucket: string|null, stored_timezone: string|null},
      *     account: array{avatar: string|null},
+     *     timezone: string|null,
      *     wall_clock: string,
      *     keyboard: array{
      *         enabled: bool,
@@ -1418,7 +1429,8 @@ final class CrudBundle extends AbstractBundle
         $services->alias(PaletteRanker::class, BalancedPaletteRanker::class);
         $services->alias(DtoFactory::class, ConstructorDtoFactory::class);
         $services->alias(DashboardKey::class, ParametersDashboardKey::class);
-        $services->alias(ChartTimezone::class, TwigChartTimezone::class);
+        $services->get(ConfiguredChartTimezone::class)->arg('$zone', $config['timezone']);
+        $services->alias(ChartTimezone::class, ConfiguredChartTimezone::class);
         $services->alias(RecordScopeResolver::class, ConfiguredRecordScopeResolver::class);
         $services->alias(WallClock::class, match ($config['wall_clock']) {
             'zone_aware' => ZoneAwareWallClock::class,

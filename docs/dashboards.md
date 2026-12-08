@@ -170,6 +170,41 @@ The SQL comes from a `DayBucket` for the database platform (PostgreSQL, MySQL/Ma
 Another database needs one `PlatformDayBucket` class. Dates are stored in `chart.stored_timezone` and shown in the
 `ChartTimezone` zone.
 
+### Time zone
+
+The periods of the charts and the dates of the translations ([texts.md](texts.md#dates)) are in the zone of
+`ChartTimezone`: by default `byfareska_crud.timezone`, else the zone of Twig (`twig.date.timezone`, the zone of PHP
+until set) - the same for everybody, and where nobody is signed in: a worker, a command, an e-mail.
+
+```yaml
+byfareska_crud:
+    timezone: Europe/Warsaw   # '%env(APP_TIMEZONE)%' works
+```
+
+For the zone of the one signed in (their profile), alias `ChartTimezone` to a class of yours and fall back to the
+bundle's `ConfiguredChartTimezone` when there is nobody:
+
+```php
+#[AsAlias(ChartTimezone::class)]
+final readonly class UserTimezone implements ChartTimezone
+{
+    public function __construct(private Security $security, private ConfiguredChartTimezone $default) {}
+
+    public function zone(): DateTimeZone
+    {
+        $user = $this->security->getUser();
+
+        return $user instanceof User && $user->timezone !== null
+            ? new DateTimeZone($user->timezone)
+            : $this->default->zone();
+    }
+}
+```
+
+A message handled by a worker on behalf of somebody (an export they asked for) has nobody signed in: to show their
+zone there, the class of yours reads it from what the message carried (a service the handler sets), not from
+`Security`.
+
 JavaScript functions can't be written in JSON. Name them on the server and register them in the browser:
 
 ```php

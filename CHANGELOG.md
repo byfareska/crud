@@ -93,6 +93,11 @@
   names (`avatar` by default; `~` for none): an address, or a reference to a file of `byfareska_crud.files`, shown at
   the URL of its `thumbnail` - a file kept in a private storage no longer gives the browser a `private://` address.
   See [panels.md](docs/panels.md#the-signed-in-user).
+- `byfareska_crud.timezone` and `ConfiguredChartTimezone`, the `ChartTimezone` of the bundle now: the zone the panel
+  shows times in (the periods of the charts, the dates of the translations through the `WallClock`) - for everybody,
+  and where nobody is signed in: a worker, a command, an e-mail. Null (the default) is the zone of Twig, as before.
+  A `ChartTimezone` of the application for the zone of the one signed in falls back to `ConfiguredChartTimezone` for
+  nobody. See [dashboards.md](docs/dashboards.md#time-zone).
 - `RecordUrls` and `crud_record_url()`: the address of a page of a record (or of a resource) from anywhere - a
   notification, an e-mail, a message of a worker, a command - absolute by `framework.router.default_uri` outside of a
   request, its id as `IdMapper` writes it, the parameters of the prefix of the panel those `PageParameters` holds

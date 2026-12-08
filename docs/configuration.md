@@ -57,6 +57,8 @@ byfareska_crud:
     account:
         avatar: avatar       # the property of the user holding their picture: an address or a file; ~ = initials
                              # (see panels.md#the-signed-in-user)
+    timezone: ~              # the zone the panel shows times in, also with nobody signed in (a worker, an e-mail);
+                             # ~ = twig.date.timezone (see dashboards.md#time-zone)
     wall_clock: shift        # shift | zone_aware: how dates reach a translation that formats them (texts.md#dates)
 
     chart:

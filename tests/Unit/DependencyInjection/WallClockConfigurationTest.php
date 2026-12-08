@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Byfareska\Crud\Tests\Unit\DependencyInjection;
 
+use Byfareska\Crud\Chart\ChartTimezone;
+use Byfareska\Crud\Chart\ConfiguredChartTimezone;
 use Byfareska\Crud\CrudBundle;
 use Byfareska\Crud\Translation\ShiftedWallClock;
 use Byfareska\Crud\Translation\WallClock;
@@ -13,7 +15,8 @@ use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 /**
- * byfareska_crud.wall_clock chooses the WallClock: "shift" until told otherwise.
+ * byfareska_crud.wall_clock chooses the WallClock: "shift" until told otherwise; byfareska_crud.timezone the zone it
+ * shows, that of Twig until told otherwise.
  */
 final class WallClockConfigurationTest extends TestCase
 {
@@ -35,6 +38,20 @@ final class WallClockConfigurationTest extends TestCase
         $this->expectException(InvalidConfigurationException::class);
 
         $this->load(['wall_clock' => 'none']);
+    }
+
+    public function testTheZoneOfThePanelIsThatOfTwigUntilConfigured(): void
+    {
+        $builder = $this->load([]);
+        self::assertSame(ConfiguredChartTimezone::class, (string) $builder->getAlias(ChartTimezone::class));
+        self::assertNull($builder->getDefinition(ConfiguredChartTimezone::class)->getArgument('$zone'));
+
+        self::assertSame(
+            'Europe/Warsaw',
+            $this->load(['timezone' => 'Europe/Warsaw'])
+                ->getDefinition(ConfiguredChartTimezone::class)
+                ->getArgument('$zone'),
+        );
     }
 
     /**
