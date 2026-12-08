@@ -38,6 +38,7 @@ export default class extends Controller {
     };
 
     async connect() {
+        const connection = (this.connection = {});
         this.sync = this.sync.bind(this);
         this.press = this.press.bind(this);
         window.addEventListener('keydown', this.press);
@@ -46,13 +47,19 @@ export default class extends Controller {
         const root = this.element.closest('[data-controller~="live"]');
 
         if (root) {
-            this.component = await getComponent(root);
+            const component = await getComponent(root);
+            // Gone while it was looked for: the next connect() listens to it, so its listener is not added twice.
+            if (this.connection !== connection) {
+                return;
+            }
+            this.component = component;
             // A refused save may show another tab than the one asked for: the first one with an error.
             this.component.on('render:finished', this.sync);
         }
     }
 
     disconnect() {
+        this.connection = null;
         window.removeEventListener('keydown', this.press);
         this.component?.off('render:finished', this.sync);
     }

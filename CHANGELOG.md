@@ -26,6 +26,11 @@
   ids of a bulk action and of the version of a versioned entity are converted by the types of the connection, not by
   `Type::getType()`; the mappings the bundle adds to Doctrine have no `alias` (Doctrine ORM 3 has no aliases of
   namespaces).
+- A controller disconnected while it waited for its live component or its rich text editor (Turbo's copy of the page,
+  an element moved and connected again) went on once it was there: the controllers of the tabs, of the filters, of
+  the operators of a filter, of the command palette and `focus-first` listened to the component twice after they
+  connected again, and still once after they were gone, and a rich text field had two editors. Each connection now
+  goes on only while it lasts: the listener is added once, and an editor mounted for a gone one is destroyed.
 - bootstrap5: Esc closes an open drawer (the preview, the menu on a small screen, a Ui:Offcanvas of yours) wherever
   the focus is - Bootstrap heard it only with the focus inside, so not while the drawer was sliding in nor after a
   re-render took the focus away - while nothing else (a dialog, a menu) is open over it, and asks `overlay:hide` once;

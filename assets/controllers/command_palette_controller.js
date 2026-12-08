@@ -23,15 +23,22 @@ export default class extends Controller {
     static values = { storageKey: String };
 
     async connect() {
+        const connection = (this.connection = {});
         this.activateFirst = () => this.activate(0);
         this.active = 0;
 
-        this.component = await getComponent(this.contentTarget);
+        const component = await getComponent(this.contentTarget);
+        // Gone while it was looked for: the next connect() listens to it, so its listener is not added twice.
+        if (this.connection !== connection) {
+            return;
+        }
+        this.component = component;
         this.component.on('render:finished', this.activateFirst);
         this.activateFirst();
     }
 
     disconnect() {
+        this.connection = null;
         this.component?.off('render:finished', this.activateFirst);
     }
 

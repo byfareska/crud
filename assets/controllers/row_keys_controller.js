@@ -21,6 +21,7 @@ export default class extends Controller {
     static values = { rows: { type: String, default: 'tbody tr' } };
 
     async connect() {
+        const connection = (this.connection = {});
         listen();
         this.index = 0;
         this.toFirst = false;
@@ -35,11 +36,17 @@ export default class extends Controller {
 
         this.restore();
 
-        this.component = await getComponent(this.element).catch(() => null);
+        const component = await getComponent(this.element).catch(() => null);
+        // Gone while it was looked for: the next connect() listens to it, so its listener is not added twice.
+        if (this.connection !== connection) {
+            return;
+        }
+        this.component = component;
         this.component?.on('render:finished', this.rendered);
     }
 
     disconnect() {
+        this.connection = null;
         this.component?.off('render:finished', this.rendered);
     }
 
