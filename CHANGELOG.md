@@ -19,6 +19,13 @@
   same on every render. A plain Twig section or widget gets no key (it would be an attribute of it); the new Twig test
   `crud_live_component` tells them apart. A theme extending the bundle's templates needs no change, unless it
   replaces `record_content`, `layout_field` or `dashboard_item` without `parent()`.
+- Leaving the edit mode of a dashboard with nothing moved (E, then Esc or "Done"), or sharing it as the default for
+  everybody, stored the layout as the user's own: from then on a layout shared later never reached them, the subtitle
+  said the layout was theirs and "Reset" was enabled, though they had changed nothing. The grid compared a layout only
+  with the last one it had saved, so its first save was always sent. It now keeps the layout as it was loaded to
+  compare with, and saves only a layout that differs from it or from the last one saved; a save that failed is sent
+  again with the next one. On a narrow screen (one column) that layout is taken once the grid has all its columns
+  again, unless the user has moved or resized a widget before.
 
 ## v0.5.0
 

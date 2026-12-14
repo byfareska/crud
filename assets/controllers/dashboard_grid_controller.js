@@ -17,8 +17,10 @@ function loadGridStack() {
 /*
  * The grid of the dashboard (@CrudTheme/panel/dashboard.html.twig), on gridstack: 12 columns, rows of 80 px (see the values below), the widgets
  * falling up into free space (float: false). Widgets are moved and resized only in edit mode (E, then Esc);
- * every change is saved as the user's own layout (PUT <panel>/_dashboard/layout) after a short pause. On a narrow screen the
- * widgets are one column and nothing is saved: the layout is the one of a desktop.
+ * every change is saved as the user's own layout (PUT <panel>/_dashboard/layout) after a short pause. Only a change:
+ * the layout as it was loaded is kept to compare with, so leaving edit mode or sharing with nothing moved stores
+ * nothing, and the user still follows the default layout. On a narrow screen the widgets are one column and nothing
+ * is saved: the layout is the one of a desktop.
  *
  * Adding, removing, settings, reset and "default for everybody" go through the API too, and the page is then loaded
  * again (Turbo) at the same place, still in edit mode when it was.
@@ -78,6 +80,16 @@ export default class extends Controller {
         this.dispatch('options', { detail: { options } });
         this.grid = GridStack.init(options, this.gridTarget);
         this.grid.on('change', () => this.queueSave());
+        // What the user does, as against what gridstack does of itself (the widgets falling up, the columns of a
+        // window made wider). Taken at the start, not the stop: a save queued before may run while a widget is moved.
+        this.grid.on('dragstart resizestart', () => {
+            this.edited = true;
+        });
+        // The layout as it was loaded: a save stores only what differs from it (or from what was saved since). On a
+        // narrow screen the grid is one column, not the layout to compare with: save() takes it once the grid has all
+        // its columns, if the user has changed nothing before.
+        this.edited = false;
+        this.saved = this.grid.getColumn() === this.columnsValue ? this.signature() : null;
 
         if (sessionStorage.getItem(this.editingKey()) === '1') {
             this.edit();
@@ -152,15 +164,26 @@ export default class extends Controller {
         if (!this.grid || this.grid.getColumn() !== this.columnsValue) {
             return;
         }
-        // From the nodes themselves: save() leaves out what gridstack takes for a default (a height of 1...).
-        const placements = this.grid.engine.nodes.map(({ id, x, y, w, h }) => ({ id: String(id), x, y, w, h }));
-        const signature = JSON.stringify(placements);
+        const signature = this.signature();
+        // Loaded on a narrow screen, and nothing moved by the user since: this is the layout as it was loaded.
+        if (this.saved === null && !this.edited) {
+            this.saved = signature;
+
+            return;
+        }
         if (signature === this.saved) {
             return;
         }
-        if (await this.send('PUT', this.saveUrlValue, { placements })) {
+        // Kept only once the server has it: a save that failed is sent again with the next one.
+        if (await this.send('PUT', this.saveUrlValue, { placements: JSON.parse(signature) })) {
             this.saved = signature;
         }
+    }
+
+    // The placements of the widgets as they are, as they are saved. From the nodes themselves: gridstack's save()
+    // leaves out what it takes for a default (a height of 1...).
+    signature() {
+        return JSON.stringify(this.grid.engine.nodes.map(({ id, x, y, w, h }) => ({ id: String(id), x, y, w, h })));
     }
 
     async add(event) {
@@ -244,6 +267,7 @@ export default class extends Controller {
         }
         event.preventDefault();
         const [dx, dy] = step;
+        this.edited = true;
         if (event.shiftKey) {
             this.grid.update(item, { w: Math.max(1, node.w + dx), h: Math.max(1, node.h + dy) });
         } else {
