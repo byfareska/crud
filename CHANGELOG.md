@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## v0.5.1
+
+The preview drawer closes once its record is gone, live sections and dashboard widgets have ids of their own, and
+leaving the edit mode of a dashboard with nothing changed no longer stores its layout as the user's own.
+
 ### Fixed
 
 - A record deleted from the preview drawer (its menu, "Delete", confirmed) left the drawer open over the list, with
