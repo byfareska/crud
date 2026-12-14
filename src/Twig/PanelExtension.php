@@ -17,13 +17,14 @@ use Twig\Extension\AbstractExtension;
 use Twig\Extension\GlobalsInterface;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
+use Twig\TwigTest;
 
 /**
  * What the templates of the panel know of it: its name (panel_name), the panel of the page (panel_scope()) and its
  * Vite entries (panel_entries()), the resource and record the page is of (crud_context(): a CrudContext or null), the
  * theme in use (crud_theme()) and its classes (crud_class(), crud_loading()), the panels whose width is dragged
- * (crud_resizable()), crud_attrs() for attributes given as an array, and crud_form_target() for a form POSTing to an
- * address with a query.
+ * (crud_resizable()), crud_attrs() for attributes given as an array, crud_form_target() for a form POSTing to an
+ * address with a query, and whether a component is a live one (is crud_live_component).
  */
 final class PanelExtension extends AbstractExtension implements GlobalsInterface
 {
@@ -73,6 +74,14 @@ final class PanelExtension extends AbstractExtension implements GlobalsInterface
         return [
             // A moment as the clock of the panel shows it, for a translation that formats it (WallClockRuntime).
             new TwigFilter('crud_wall_clock', [WallClockRuntime::class, 'of']),
+        ];
+    }
+
+    public function getTests(): array
+    {
+        return [
+            // A live component is given a "key" where several are rendered from one line (LiveComponentRuntime).
+            new TwigTest('crud_live_component', [LiveComponentRuntime::class, 'isLive']),
         ];
     }
 

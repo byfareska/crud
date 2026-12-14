@@ -138,8 +138,11 @@
         {{ form_row(layout.form[node.name], node.label ? {} : {label: false}) }}
     {% elseif layout.section(node.name) %}
         {% set section = layout.section(node.name) %}
-        {# A section under the details of every resource is told which one (AsCrudDetailsSection::EVERY), as on the page. #}
-        {{ component(section.component, {id: layout.id}|merge(section.resource == '*' ? {resource: crud.name} : {})) }}
+        {#
+            A section under the details of every resource is told which one (AsCrudDetailsSection::EVERY), and a live
+            one gets a key of its name, as on the page.
+        #}
+        {{ component(section.component, {id: layout.id}|merge(section.resource == '*' ? {resource: crud.name} : {})|merge(section.component is crud_live_component ? {key: 'section-' ~ section.name} : {})) }}
     {% else %}
         {% set row = layout.row(node.name) %}
         <dl class="mb-4 crud-detail" data-field="{{ node.name }}">

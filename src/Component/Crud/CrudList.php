@@ -1129,7 +1129,7 @@ class CrudList implements ScopedComponent
         $this->selected = [];
         $this->allMatching = false;
         if ($this->previewId !== null && $this->getPreviewed() === null) {
-            $this->previewId = null;
+            $this->forgetPreview();
         }
 
         return $result instanceof BulkResult ? $this->tell($result) : null;
@@ -1161,7 +1161,7 @@ class CrudList implements ScopedComponent
         }
         // The record may have left the list (a filter of its status), and the drawer with it.
         if ($this->previewId !== null && $this->getPreviewed() === null) {
-            $this->previewId = null;
+            $this->forgetPreview();
         }
 
         $done = $this->translator->trans('crud.toast.done', [], CrudText::DOMAIN);
@@ -1235,11 +1235,21 @@ class CrudList implements ScopedComponent
 
         // The click has already opened the drawer, showing placeholders until this answer arrives.
         if ($this->getPreviewed() === null) {
-            $this->previewId = null;
-            $this->dispatchBrowserEvent('crud-preview:close');
+            $this->forgetPreview();
             $gone = $this->translator->trans('crud.toast.gone', [], CrudText::DOMAIN);
             $this->dispatchBrowserEvent('toast:show', ['title' => $gone]);
         }
+    }
+
+    /**
+     * The record of the drawer is gone (deleted, or no longer one of the list): the address no longer leads to it, and
+     * the drawer is closed. Rendering it again does not close it - the browser reads whether it is open only when it
+     * appears - so the browser is told; the drawer then sends closePreview, which finds nothing more to forget.
+     */
+    private function forgetPreview(): void
+    {
+        $this->previewId = null;
+        $this->dispatchBrowserEvent('crud-preview:close');
     }
 
     /**
@@ -1278,7 +1288,7 @@ class CrudList implements ScopedComponent
         }
 
         if ($this->previewId === $id) {
-            $this->previewId = null;
+            $this->forgetPreview();
         }
         $this->selected = array_values(array_diff($this->selected, [$id]));
         $this->dispatchBrowserEvent('toast:show', [

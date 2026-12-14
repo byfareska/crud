@@ -26,7 +26,10 @@
 
     {# What else there is to a record - see AsCrudDetailsSection. Each brings its own panel, or nothing; the layout may have placed it already. #}
     {% for section in sections|filter(section => not record_layout.places(section.name)) %}
-        {# A section under the details of every resource is told which one (AsCrudDetailsSection::EVERY). #}
-        {{ component(section.component, {id: id}|merge(section.resource == '*' ? {resource: crud.name} : {})) }}
+        {#
+            A section under the details of every resource is told which one (AsCrudDetailsSection::EVERY). A live one
+            gets a key of its name: rendered from this one line, the sections would all have the same id otherwise.
+        #}
+        {{ component(section.component, {id: id}|merge(section.resource == '*' ? {resource: crud.name} : {})|merge(section.component is crud_live_component ? {key: 'section-' ~ section.name} : {})) }}
     {% endfor %}
 {% endblock %}

@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+### Fixed
+
+- A record deleted from the preview drawer (its menu, "Delete", confirmed) left the drawer open over the list, with
+  only its placeholders in it, and the next click on the list hit the drawer. The same after a bulk action or an action
+  of a record (`RunAction`) that took the previewed record from the list. The list forgot the record but rendered the
+  drawer closed, which the browser reads only when the drawer appears. Like `preview()` for a record that is gone,
+  `delete()`, `bulk()` and `run()` of `CrudList` now also dispatch `crud-preview:close`, which closes the drawer; an
+  application's `components/Crud/List.html.twig` that extends the bundle's and keeps the drawer's `data-action` needs
+  no change.
+- Several live sections (`#[AsCrudDetailsSection]`) on the details page of a record all had the same id
+  (`live-<hash>-0`), and so did several live widgets on a dashboard: invalid HTML, which LiveComponent and its morphing
+  could take for one another. They are rendered from one line of a template, each as a component of its own, which
+  LiveComponent numbers from 0 again. A live section is now given the key `section-<name>`, on the page and where the
+  layout of the details places it, and a live widget `widget-<its placement>`, so their ids are their own and the
+  same on every render. A plain Twig section or widget gets no key (it would be an attribute of it); the new Twig test
+  `crud_live_component` tells them apart. A theme extending the bundle's templates needs no change, unless it
+  replaces `record_content`, `layout_field` or `dashboard_item` without `parent()`.
+- Leaving the edit mode of a dashboard with nothing moved (E, then Esc or "Done"), or sharing it as the default for
+  everybody, stored the layout as the user's own: from then on a layout shared later never reached them, the subtitle
+  said the layout was theirs and "Reset" was enabled, though they had changed nothing. The grid compared a layout only
+  with the last one it had saved, so its first save was always sent. It now keeps the layout as it was loaded to
+  compare with, and saves only a layout that differs from it or from the last one saved; a save that failed is sent
+  again with the next one. On a narrow screen (one column) that layout is taken once the grid has all its columns
+  again, unless the user has moved or resized a widget before.
+
 ## v0.5.0
 
 A theme or an application changes the panel without copying its templates: class tokens, hooks, blocks and page

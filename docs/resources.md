@@ -326,6 +326,9 @@ The components of `#[AsCrudDetailsSection]` and the DTOs of `#[AsCrudFormSection
 with the resource as the subject, and they get the id of a record the user may read (details) or edit (edit form).
 Records of another resource they show or change, they check themselves.
 
+A live section is rendered with the key `section-<name>`, so that several on one page have ids of their own. A theme
+that renders the sections itself gives it the same way: `section.component is crud_live_component ? {key: ...} : {}`.
+
 ## Events and transactions
 
 | Event | Has |

@@ -93,7 +93,8 @@
                                     title="{{ 'panel.dashboard.remove'|trans({title: title}, 'byfareska_crud') }}" aria-label="{{ 'panel.dashboard.remove'|trans({title: title}, 'byfareska_crud') }}">{{ crud_icon('x-lg') }}</button>
                         </div>
                         {% endblock %}
-                        {{ component(placement.widget.component, placement.widget.props|merge({placement: placement.id, board: dashboard.board, settings: placement.settings})|merge(placement.widget.lazy ? {loading: 'defer', 'loading-template': '@CrudTheme/components/Ui/WidgetSkeleton.html.twig'} : {})) }}
+                        {# A live widget gets a key of its place: rendered from this one line, the widgets would all have the same id otherwise. #}
+                        {{ component(placement.widget.component, placement.widget.props|merge({placement: placement.id, board: dashboard.board, settings: placement.settings})|merge(placement.widget.lazy ? {loading: 'defer', 'loading-template': '@CrudTheme/components/Ui/WidgetSkeleton.html.twig'} : {})|merge(placement.widget.component is crud_live_component ? {key: 'widget-' ~ placement.id} : {})) }}
                     </div>
                 </div>
                 {% endblock %}
