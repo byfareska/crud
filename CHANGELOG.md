@@ -11,6 +11,14 @@
   `delete()`, `bulk()` and `run()` of `CrudList` now also dispatch `crud-preview:close`, which closes the drawer; an
   application's `components/Crud/List.html.twig` that extends the bundle's and keeps the drawer's `data-action` needs
   no change.
+- Several live sections (`#[AsCrudDetailsSection]`) on the details page of a record all had the same id
+  (`live-<hash>-0`), and so did several live widgets on a dashboard: invalid HTML, which LiveComponent and its morphing
+  could take for one another. They are rendered from one line of a template, each as a component of its own, which
+  LiveComponent numbers from 0 again. A live section is now given the key `section-<name>`, on the page and where the
+  layout of the details places it, and a live widget `widget-<its placement>`, so their ids are their own and the
+  same on every render. A plain Twig section or widget gets no key (it would be an attribute of it); the new Twig test
+  `crud_live_component` tells them apart. A theme extending the bundle's templates needs no change, unless it
+  replaces `record_content`, `layout_field` or `dashboard_item` without `parent()`.
 
 ## v0.5.0
 

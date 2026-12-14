@@ -18,6 +18,7 @@ use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
+use Twig\TwigTest;
 
 final class SpanTest extends TestCase
 {
@@ -108,6 +109,7 @@ final class SpanTest extends TestCase
         foreach ($functions as $function) {
             $twig->addFunction(new TwigFunction($function, static fn (): string => ''));
         }
+        $twig->addTest(new TwigTest('crud_live_component', static fn (): bool => false));
 
         $html = $twig->createTemplate(
             "{% import 'crud/layout.html.twig' as layout %}{{ layout.col(span, breakpoint, count) }}",
