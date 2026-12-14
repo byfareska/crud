@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Fixed
+
+- A record deleted from the preview drawer (its menu, "Delete", confirmed) left the drawer open over the list, with
+  only its placeholders in it, and the next click on the list hit the drawer. The same after a bulk action or an action
+  of a record (`RunAction`) that took the previewed record from the list. The list forgot the record but rendered the
+  drawer closed, which the browser reads only when the drawer appears. Like `preview()` for a record that is gone,
+  `delete()`, `bulk()` and `run()` of `CrudList` now also dispatch `crud-preview:close`, which closes the drawer; an
+  application's `components/Crud/List.html.twig` that extends the bundle's and keeps the drawer's `data-action` needs
+  no change.
+
 ## v0.5.0
 
 A theme or an application changes the panel without copying its templates: class tokens, hooks, blocks and page
